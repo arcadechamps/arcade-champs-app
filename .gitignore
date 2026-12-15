@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+# local env
+.env
+.env.local
+
+# evidence exports (keep out of git; link from results.md instead)
+evidence/
+coverage/

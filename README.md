@@ -1,56 +1,53 @@
-# Welcome to your Expo app 👋
+# Arcade Champs Mobile (Phase 1: device testing)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A test build, not a store release. It answers one question: can the existing Arcade Champs games, which run in
+EmulatorJS on the website, run well enough inside a phone app to hold fair, scored contests?
 
-## Get started
+Built with spec-driven development. Read in this order:
 
-1. Install dependencies
+1. [docs/constitution.md](docs/constitution.md): the rules everything obeys.
+2. [docs/spec.md](docs/spec.md): what and why (requirements, pass marks, open questions).
+3. [docs/plan.md](docs/plan.md): how (architecture, bridge contract, decisions, risks).
+4. [docs/tasks.md](docs/tasks.md): the work, with status.
+5. [docs/test-plan.md](docs/test-plan.md) and [docs/results.md](docs/results.md): how to measure, where to record.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick start
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env        # then fill in the values (publishable ones only)
+npm test                    # unit tests
+npm run typecheck
+npx expo lint
+npx expo start --dev-client # needs a development build on the phone
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Development builds (Expo Go cannot host this reliably): `npx eas-cli build --profile development --platform android`.
+EAS does not read `.env`; create each public variable with `npx eas-cli env:create`.
 
-### Other setup steps
+Play modes (`EXPO_PUBLIC_PLAY_MODE`):
+- `frame`: loads the website's `/game-frame.html` directly. Works today. Measures performance and score capture. No anti-cheat.
+- `hosted`: loads `/m/play/:slug`, which Hamza adds (spec D3). Needed for the anti-cheat parity tests.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Without `EXPO_PUBLIC_TEST_CONTEST_ID` the app runs in practice mode: no session row, no upload.
 
-## Learn more
+## Layout
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/app/        screens (Expo Router)
+src/bridge/     message schemas, shim injected into the page, URL and allowlist rules
+src/controls/   key maps, layouts, placement, multi-touch tracker, overlay
+src/metrics/    statistics, SessionLog, export
+src/session/    schedule, screenshots, score reader, recovery, API calls
+src/play/       play-screen orchestration and cards
+scripts/        browser control helpers for the baseline measurements
+docs/           constitution, spec, plan, tasks, test plan, results
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Working rules (short form)
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- No code without a requirement ID (`FR-`, `NFR-`, `PM-`) from the spec.
+- New pure logic: write the test first, watch it fail, then implement.
+- No secrets in git. Only publishable `EXPO_PUBLIC_*` values.
+- Nothing from the page is trusted until it passes `parsePageMessage`.
+- Phase 1 never touches wallets or real contests.

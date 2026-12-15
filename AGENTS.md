@@ -39,3 +39,17 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Spec-driven development (read first)
+
+This project follows spec-driven development. Before changing code, read `docs/constitution.md`, then the
+relevant part of `docs/spec.md` and `docs/plan.md`. Order of work: constitution, spec, plan, tasks, code.
+
+- Every change traces to a requirement ID (FR-, NFR-, PM-). If none fits, update the spec first.
+- Do not build anything marked `[NEEDS CLARIFICATION]`; ask the owner.
+- New pure logic is test-first (write the test, see it fail, then implement).
+- Never commit secrets. Only publishable EXPO_PUBLIC_* values go in `.env` (ignored) and `.env.example` (placeholders).
+- Treat all WebView messages as untrusted; parse with `parsePageMessage`.
+- Phase 1 has no wallet, payment or real-contest code.
+- Gates before "done": `npm run typecheck`, `npx expo lint`, `npm test`.
+- Update the status boxes in `docs/tasks.md` when a task is finished.

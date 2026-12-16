@@ -1,7 +1,10 @@
 // Implements: FR-022. Key labels follow the website's keymapping data (src/data/keymappings.ts there).
 // The database keymapping is authoritative; the defaults below only cover games without one.
 
-export type ButtonId = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'c' | 'start' | 'select' | 'coin';
+export type ButtonId = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'c' | 'start' | 'select' | 'coin' | 'x1' | 'x2' | 'x3';
+
+/** Spare slots that carry a game's extra keys (for example Out Run's gear). */
+export const EXTRA_SLOTS = ['x1', 'x2', 'x3'] as const;
 export type System = 'arcade' | 'nes' | 'megadrive';
 
 export interface KeyDescriptor {
@@ -94,7 +97,8 @@ export function resolveKeymap(input: KeymapInput): ResolvedKeymap {
         if (!e || typeof e.key !== 'string') continue;
         const kd = keyDescriptor(e.key);
         if (!kd) continue;
-        extras.push({ label: typeof e.action === 'string' && e.action ? e.action : e.key, key: kd });
+        const label = typeof e.action === 'string' && e.action ? e.action : e.key;
+        extras.push({ label, key: kd });
       }
     }
   }
@@ -104,5 +108,18 @@ export function resolveKeymap(input: KeymapInput): ResolvedKeymap {
     const kd = keyDescriptor(labels[id]);
     if (kd) buttons[id] = kd;
   });
+  extras.slice(0, EXTRA_SLOTS.length).forEach((e, i) => {
+    buttons[EXTRA_SLOTS[i]] = e.key;
+    actions[EXTRA_SLOTS[i]] = e.label;
+  });
   return { buttons, actions, extras };
+}
+
+/** Extras show a short form of their action name (for example "Shift Gear" becomes "GEAR"). */
+export function faceLabel(id: ButtonId, fallback: string, keymap: ResolvedKeymap): string {
+  if (!id.startsWith('x')) return fallback;
+  const action = keymap.actions[id];
+  if (!action) return fallback;
+  const words = action.trim().split(/\s+/);
+  return (words[words.length - 1] ?? action).slice(0, 5).toUpperCase();
 }

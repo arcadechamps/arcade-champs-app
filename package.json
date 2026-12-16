@@ -41,12 +41,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -77,7 +79,8 @@
       "!src/metrics/deviceInfo.ts",
       "!src/metrics/saveLog.ts",
       "!src/session/recoveryStore.ts",
-      "!src/session/sessionApi.ts"
+      "!src/session/sessionApi.ts",
+      "!src/bridge/shimHarness.ts"
     ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"

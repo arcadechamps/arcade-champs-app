@@ -41,6 +41,15 @@ describe('layouts', () => {
     }
   });
 
+  it.each(SYSTEMS)('%s has spare buttons x1 to x3 in the right zone for game extras', (system) => {
+    const bs = getLayout(system).buttons;
+    for (const id of ['x1', 'x2', 'x3']) {
+      const b = bs.find((x) => x.id === id);
+      expect(b).toBeDefined();
+      expect(b?.zone).toBe('right');
+    }
+  });
+
   it('keeps a zone usable at 360pt screen height', () => {
     for (const system of SYSTEMS) {
       for (const b of getLayout(system).buttons) {

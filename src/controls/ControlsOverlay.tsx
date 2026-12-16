@@ -2,7 +2,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
-import type { ButtonId, ResolvedKeymap, System } from './keymap';
+import { faceLabel, type ButtonId, type ResolvedKeymap, type System } from './keymap';
 import { getLayout } from './layouts';
 import { placeButtons, type PlayArea } from './placement';
 import { createTouchTracker, type TouchResult } from './touchTracker';
@@ -96,7 +96,7 @@ export function ControlsOverlay({ system, keymap, area, enabled, onPress, onRele
               held.includes(b.id) && { backgroundColor: 'rgba(86,61,228,0.75)' },
             ]}
           >
-            <Text style={styles.label}>{b.label}</Text>
+            <Text style={styles.label} numberOfLines={1}>{faceLabel(b.id, b.label, keymap)}</Text>
           </View>
         </View>
       ))}

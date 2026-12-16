@@ -41,6 +41,10 @@ const SYSTEM_KEYS = (ids: ButtonId[]): LayoutButton[] =>
     size: 48,
   }));
 
+const extra = (id: ButtonId, dx: number, dy: number): LayoutButton => ({
+  id, label: id.toUpperCase(), zone: 'right', dx, dy, size: 48,
+});
+
 const LAYOUTS: Record<System, Layout> = {
   arcade: {
     system: 'arcade',
@@ -48,6 +52,7 @@ const LAYOUTS: Record<System, Layout> = {
       ...DPAD(),
       { id: 'a', label: 'A', zone: 'right', dx: 60, dy: 96, size: 64 },
       { id: 'b', label: 'B', zone: 'right', dx: 140, dy: 60, size: 64 },
+      extra('x1', 214, 60), extra('x2', 140, 130), extra('x3', 214, 124),
       ...SYSTEM_KEYS(['coin', 'start']),
     ],
   },
@@ -57,6 +62,7 @@ const LAYOUTS: Record<System, Layout> = {
       ...DPAD(),
       { id: 'a', label: 'A', zone: 'right', dx: 60, dy: 96, size: 64 },
       { id: 'b', label: 'B', zone: 'right', dx: 140, dy: 60, size: 64 },
+      extra('x1', 214, 60), extra('x2', 140, 130), extra('x3', 214, 124),
       ...SYSTEM_KEYS(['select', 'start']),
     ],
   },
@@ -67,6 +73,7 @@ const LAYOUTS: Record<System, Layout> = {
       { id: 'a', label: 'A', zone: 'right', dx: 200, dy: 56, size: 60 },
       { id: 'b', label: 'B', zone: 'right', dx: 130, dy: 90, size: 60 },
       { id: 'c', label: 'C', zone: 'right', dx: 60, dy: 124, size: 60 },
+      extra('x1', 270, 56), extra('x2', 200, 122), extra('x3', 130, 156),
       ...SYSTEM_KEYS(['select', 'start']),
     ],
   },

@@ -1,5 +1,5 @@
 // Traces to: FR-022, plan 5 (ADR-007)
-import { keyDescriptor, resolveKeymap, systemForCore } from './keymap';
+import { faceLabel, keyDescriptor, resolveKeymap, systemForCore } from './keymap';
 
 describe('systemForCore', () => {
   it('maps the website cores to a layout system', () => {
@@ -77,8 +77,39 @@ describe('resolveKeymap', () => {
     expect(km.extras).toEqual([{ label: 'Shift Gear', key: { key: 'a', code: 'KeyA', keyCode: 65 } }]);
   });
 
+  it('exposes the first three extras as spare buttons x1 to x3 with their action names', () => {
+    const km = resolveKeymap({
+      slug: 'outrun',
+      core: 'mame2003_plus',
+      keymapping: { extras: [{ key: 'A', action: 'Shift Gear' }, { key: 'S', action: 'Boost' }, { key: 'D', action: 'Horn' }, { key: 'F', action: 'Fourth' }] },
+    });
+    expect(km.buttons.x1).toEqual({ key: 'a', code: 'KeyA', keyCode: 65 });
+    expect(km.buttons.x3).toEqual({ key: 'd', code: 'KeyD', keyCode: 68 });
+    expect(km.buttons).not.toHaveProperty('x4');
+    expect(km.actions.x1).toBe('Shift Gear');
+    expect(km.extras).toHaveLength(4);
+  });
+
+  it('has no spare buttons when the game has no extras', () => {
+    const km = resolveKeymap({ slug: 'tetris', core: 'fceumm', keymapping: null });
+    expect(km.buttons).not.toHaveProperty('x1');
+  });
+
   it('tolerates a malformed keymapping value', () => {
     const km = resolveKeymap({ slug: 'x', core: 'fceumm', keymapping: 'oops' as unknown as null });
     expect(km.buttons.a?.key).toBe('x');
+  });
+});
+
+describe('faceLabel', () => {
+  const km = resolveKeymap({ slug: 'outrun', core: 'mame2003_plus', keymapping: { extras: [{ key: 'A', action: 'Shift Gear' }] } });
+  it('keeps the layout label for normal buttons', () => {
+    expect(faceLabel('a', 'A', km)).toBe('A');
+  });
+  it('shortens an extra action name to its last word', () => {
+    expect(faceLabel('x1', 'X1', km)).toBe('GEAR');
+  });
+  it('falls back when the slot has no action', () => {
+    expect(faceLabel('x2', 'X2', km)).toBe('X2');
   });
 });

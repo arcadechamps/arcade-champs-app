@@ -6,7 +6,7 @@ Legend: `[x]` done and verified by tests or checks listed · `[ ]` open · `[P]`
 `(test-first)` tests written and seen failing before the code · `(device)` needs a real phone ·
 `(blocked: X)` waiting on X.
 
-Verification state at 15 Dec 2026: 169 unit tests pass (19 suites), `tsc --noEmit` clean, `expo lint`
+Verification state at 15 Dec 2026: 194 tests pass (22 suites), `tsc --noEmit` clean, `expo lint`
 clean, Android bundle builds with `expo export`, coverage over pure modules 98.5 percent statements.
 Nothing has been run on a phone yet.
 
@@ -52,11 +52,11 @@ Nothing has been run on a phone yet.
 - [ ] T-30 (device) First development build with `eas build --profile development --platform android`; install on an emulator and one real phone. Fill `results.md` device table. D5, D7.
 - [ ] T-31 (device) Frame mode: load Tetris, confirm `page:ready`, a log file, correct landscape and keep-awake. US2.
 - [ ] T-32 (device) Stage 1: confirm the EmulatorJS gamepad appears and every mapped button works for each test game. FR-020.
-- [ ] T-33 Draw extra buttons from `keymap.extras` in the overlay (for example Out Run gear). FR-022. Needs a layout slot design.
+- [x] T-33 Extra buttons: first three `keymap.extras` map to spare slots x1 to x3 in every layout, drawn with a short action label (for example GEAR). FR-022. `controls/keymap.ts`, `controls/layouts.ts`. Placement on a real screen still needs a phone check in T-34.
 - [ ] T-34 (device) Stage 2 trial with D8 in place; record delay and feel per game. FR-024, US8.
 - [ ] T-35 (device) First measurements per test plan sections 4 to 8 on one low-end and one recent Android phone. US4, PM-1 to PM-7.
-- [ ] T-36 Contract fixtures: capture real `game-frame.html` messages and add them as test fixtures for the shim and `parsePageMessage`. Plan section 9.
-- [ ] T-37 Screen tests with Testing Library: auth gate redirect, setup card choices written to the log, summary rendering. NFR-002.
+- [x] T-36 Contract fixtures: messages as `game-frame.html` posts them, run through the shim into `parsePageMessage`, plus a drift check that reads the website file when it is present (`WEB_REPO_PATH` or the sibling checkout). Plan section 9. `bridge/fixtures/gameFrame.ts`, `bridge/contract.test.ts`
+- [x] T-37 Screen tests with Testing Library for the setup card (stage and metrics choices, start and exit) and the summary card (numbers, pass marks, warnings, share). NFR-002. The auth gate redirect needs the router and stays a device check in T-31.
 - [ ] T-38 (blocked: D1) Scored frame-mode session against the test contest; verify the row, three screenshots and the reader result. US5, PM-6.
 - [ ] T-39 (blocked: D3, Q5) Hosted mode: `/m/play/:slug`, session injection check, `anticheat:verdict`, touch counting. FR-040, FR-041, FR-043, FR-044, US6.
 - [ ] T-40 (device) Interruption matrix: call, notification shade, lock, app switch, rotation; compare app-side and page-side focus events. FR-044.

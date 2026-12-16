@@ -1,0 +1,86 @@
+# Arcade Champs Mobile: Phase 1 Tasks
+
+Version 0.2 · 15 Dec 2026 · Derived from [plan.md](plan.md). Requirement IDs refer to [spec.md](spec.md).
+
+Legend: `[x]` done and verified by tests or checks listed · `[ ]` open · `[P]` can run in parallel ·
+`(test-first)` tests written and seen failing before the code · `(device)` needs a real phone ·
+`(blocked: X)` waiting on X.
+
+Verification state at 15 Dec 2026: 194 tests pass (22 suites), `tsc --noEmit` clean, `expo lint`
+clean, Android bundle builds with `expo export`, coverage over pure modules 98.5 percent statements.
+Nothing has been run on a phone yet.
+
+---
+
+## Phase 0. Setup
+
+- [x] T-01 Expo SDK 58 project in `mobile-dev/arcade-champs-app`, git repo, template sample code removed.
+- [x] T-02 Install dependencies with `npx expo install` (plan section 1).
+- [x] T-03 Jest (`jest-expo`), `tsc`, `expo lint`, coverage thresholds in `package.json`. (NFR-001, NFR-002)
+- [x] T-04 `.env.example` with placeholders, `.env` ignored by git. (Art. VII)
+- [x] T-05 `eas.json` with `development` and `preview` internal APK profiles.
+- [x] T-06 Constitution, spec, plan, tasks, test plan, results template in `docs/`.
+
+## Phase 1. Foundations, pure logic (all test-first)
+
+- [x] T-10 [P] Config parsing and validation. FR-003, FR-016. `lib/env.ts`
+- [x] T-11 [P] Bridge message schemas, size cap, token-field rejection. FR-040, FR-050, FR-051, Art. VI. `bridge/messages.ts`
+- [x] T-12 [P] Navigation allowlist, look-alike host defence. FR-013. `bridge/allowlist.ts`
+- [x] T-13 [P] Play URL builders (frame, hosted, `vgamepad`). FR-014. `bridge/url.ts`
+- [x] T-14 [P] Command scripts and session injection with escaping. FR-012, Art. VI.3. `bridge/commands.ts`, `bridge/sessionInjection.ts`
+- [x] T-15 In-page shim: legacy translation, fps and gaps, touch delay, focus mapping, synthetic input, end-of-session drop. FR-042, FR-043, FR-050, FR-051. `bridge/shim.ts`
+- [x] T-16 [P] Statistics and in-app pass marks. FR-055, PM-1, PM-2, PM-5, PM-7. `metrics/stats.ts`
+- [x] T-17 [P] `SessionLog` v1 schema, builder, file name. FR-052 to FR-054. `metrics/sessionLog.ts`, `metrics/export.ts`
+- [x] T-18 [P] Session schedule (T-15, T-10, end), screenshot assessment and retry, score normalisation, app-state mapping. FR-016, FR-031, FR-032, FR-033, FR-034, FR-043. `session/*`
+- [x] T-19 [P] Key map, layouts, placement with safe areas, multi-touch tracker. FR-021 to FR-023. `controls/*`
+- [x] T-20 [P] Interrupted-session recovery log. FR-054. `session/recovery.ts`
+
+## Phase 2. App shell and play flow (US1, US2, US3, US4, US9 groundwork)
+
+- [x] T-21 Supabase client with AsyncStorage and a visible configuration-error screen. FR-001. `lib/supabase.ts`, `app/_layout.tsx`
+- [x] T-22 Sign-in screen and auth provider, now idle (not gated; needed for contest entry, T-48). FR-001, FR-002. `auth/AuthProvider.tsx`, `app/login.tsx`
+- [x] T-23 Game list from `games`, filtered by test slugs, recovered-session banner. FR-003, FR-054. `app/index.tsx`
+- [x] T-24 Play screen: landscape lock, keep-awake, WebView with allowlist and injected shim, load timeout, back confirmation, HUD. FR-010 to FR-018. `app/play/[slug].tsx`, `play/usePlaySession.ts`
+- [x] T-25 Setup card (control stage, metrics switch) and summary card with pass-mark indicators, share. FR-024, FR-054 to FR-056. `play/SetupCard.tsx`, `play/SummaryCard.tsx`
+- [x] T-26 Frame-mode session flow: session row, screenshots 1 to 3 with retry, score reader, final log. FR-030 to FR-034. `session/sessionApi.ts`
+- [x] T-27 Native control overlay (Stage 2) with haptics and multi-touch. FR-021, FR-023. `controls/ControlsOverlay.tsx`
+- [x] T-28 Sign-up human check in the WebView, system browser fallback, outcome note. FR-060, FR-061. `app/signup-check.tsx`
+- [x] T-29 Android bundle builds (`expo export --platform android`).
+
+## Phase 3. Needs a phone or the backend
+
+- [ ] T-30 (device) First development build with `eas build --profile development --platform android`; install on an emulator and one real phone. Fill `results.md` device table. D5, D7.
+- [ ] T-31 (device) Frame mode: load Tetris, confirm `page:ready`, a log file, correct landscape and keep-awake. US2.
+- [ ] T-32 (device) Stage 1: confirm the EmulatorJS gamepad appears and every mapped button works for each test game. FR-020.
+- [x] T-33 Extra buttons: first three `keymap.extras` map to spare slots x1 to x3 in every layout, drawn with a short action label (for example GEAR). FR-022. `controls/keymap.ts`, `controls/layouts.ts`. Placement on a real screen still needs a phone check in T-34.
+- [ ] T-34 (device) Stage 2 trial with D8 in place; record delay and feel per game. FR-024, US8.
+- [ ] T-35 (device) First measurements per test plan sections 4 to 8 on one low-end and one recent Android phone. US4, PM-1 to PM-7.
+- [x] T-36 Contract fixtures: messages as `game-frame.html` posts them, run through the shim into `parsePageMessage`, plus a drift check that reads the website file when it is present (`WEB_REPO_PATH` or the sibling checkout). Plan section 9. `bridge/fixtures/gameFrame.ts`, `bridge/contract.test.ts`
+- [x] T-37 Screen tests with Testing Library for the setup card (stage and metrics choices, start and exit) and the summary card (numbers, pass marks, warnings, share). NFR-002. The auth gate redirect needs the router and stays a device check in T-31.
+- [ ] T-48 (blocked: contest entry design) Require sign-in only when entering a contest; practice stays free. FR-001, FR-004.
+- [x] T-47 Practice without sign-in (spec Q8): game list shows every active game from the web admin, unplayable games (no ROM, custom core) are greyed with the reason, sessions run as practice, frame page served from `www.arcadechamps.com`, EmulatorJS starts on load so the 20 s limit covers no second tap (verified on the Lean_Phone emulator: Contra reaches page:ready in about 7 s). FR-001 to FR-005, FR-015. `app/index.tsx`, `app/_layout.tsx`, `lib/playable.ts`, `bridge/shim.ts`
+- [ ] T-38 (blocked: D1) Scored frame-mode session against the test contest; verify the row, three screenshots and the reader result. US5, PM-6.
+- [ ] T-39 (blocked: D3, Q5) Hosted mode: `/m/play/:slug`, session injection check, `anticheat:verdict`, touch counting. FR-040, FR-041, FR-043, FR-044, US6.
+- [ ] T-40 (device) Interruption matrix: call, notification shade, lock, app switch, rotation; compare app-side and page-side focus events. FR-044.
+- [ ] T-41 (device) Sign-up check on each phone; record outcome notes. FR-060, FR-061, US7.
+- [ ] T-42 (blocked: Q6) Thermal on iPhone: choose Mac and Xcode Instruments, or write an ADR and a small native module. PM-4.
+- [ ] T-43 (blocked: D6, Q2) iOS development build and the same device runs. R2, R6.
+- [ ] T-44 Control baseline: same games in Chrome on the same Android phones with the shim pasted in over remote debugging; record in `results.md`. Art. III.3.
+- [ ] T-45 Metrics-off overhead run per phone. FR-056, R7.
+- [ ] T-46 Review pack: `results.md` complete, evidence linked, go or no-go recommendation, ADR-002 decision (bundled page). US9.
+
+## Dependencies between open tasks
+
+```
+T-30 ─ T-31 ─ T-32 ─ T-35 ─ T-44 ─ T-45 ─ T-46
+           └─ T-34 (needs D8)           ▲
+T-38 (needs D1) ─ T-40 (needs D3) ─ T-39 ┘
+T-41, T-36, T-37, T-33 can run beside T-35
+```
+
+## Definition of done (per task, from constitution Art. V)
+
+1. Tests for new pure logic written first and seen failing.
+2. `npm run typecheck`, `npx expo lint` and `npm test` pass.
+3. Device-facing acceptance has been run on a phone, or the task stays open or is marked "pending device".
+4. The commit message names the requirement IDs.

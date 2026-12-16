@@ -36,6 +36,11 @@ a phone (constitution Art. V.2).
 3. For timing runs use a `preview` build (`--profile preview`), not the dev client, because the dev client
    adds overhead. Record which build type each run used.
 4. iOS: only after D6 and Q2. Same steps with `--platform ios`.
+5. Android emulator only (never a real phone): the emulator's GPU is on WebView's WebGL blocklist, so
+   EmulatorJS fails with "Failed to start game" (`WebGL1 blocklisted` in logcat). Once per emulator:
+   `adb shell "echo '_ --ignore-gpu-blocklist' > /data/local/tmp/webview-command-line"` and
+   `adb shell am set-debug-app --persistent com.arcadechamps.phase1test`, then restart the app. In Git Bash
+   set `MSYS_NO_PATHCONV=1` first. Emulator frame rates are not evidence; measure on real phones.
 
 ### 2.3 Phone matrix (fill at the start of week 1; spec section 9)
 At least one low-end Android, one recent Android, one iPhone. Record per phone in `results.md`:
@@ -63,9 +68,9 @@ Order: randomise game order per phone so heat from one game does not always foll
 ## 4. Session protocol (one 15-minute session)
 
 1. Complete the pre-flight checklist. Note start time and battery level.
-2. Open the app, sign in with the test account, choose the game, choose Stage 1 or 2 and the metrics switch.
-3. Tap Start session. Note the time of the tap. Wait for the game. If a Play button appears inside the
-   emulator, tap it (this is the iOS audio gesture, PM-3).
+2. Open the app (no sign-in, spec Q8), choose the game, choose Stage 1 or 2 and the metrics switch.
+3. Tap Start session. Note the time of the tap. Wait for the game; it starts on its own (FR-015). If there
+   is no sound (iOS may still hold audio until a touch), tap the game once and note it (PM-3).
 4. Play for the full duration with a repeatable routine: continuous play, not pausing, no leaving the app.
    Every 3 minutes, do the 20-tap latency routine (section 5.2) on a menu-free moment.
 5. When the timer ends, do not touch the phone until the summary appears (the end-of-session pause and final

@@ -1,33 +1,10 @@
-// Implements: FR-004 (signed-out users cannot reach play), configuration error screen.
+// Implements: FR-003, FR-004 (practice needs no sign-in). AuthProvider is mounted but idle: nothing is gated on it (spec Q8, FR-001).
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { StyleSheet, Text, View } from 'react-native';
+import { AuthProvider } from '@/auth/AuthProvider';
 import { configError } from '@/lib/supabase';
 import { colors } from '@/ui/theme';
-
-function Gate() {
-  const { session, loading } = useAuth();
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
-  }
-  return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="play/[slug]" options={{ gestureEnabled: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="signup-check" />
-      </Stack.Protected>
-    </Stack>
-  );
-}
 
 export default function RootLayout() {
   if (configError) {
@@ -42,7 +19,12 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="light" />
-      <Gate />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="play/[slug]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="signup-check" />
+        <Stack.Screen name="login" />
+      </Stack>
     </AuthProvider>
   );
 }

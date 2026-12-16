@@ -237,7 +237,7 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
 
   /** Phase 1 start: creates the run, the session row (frame mode) and the marker, then loads the page. */
   const start = useCallback(async () => {
-    if (!game || !session) return;
+    if (!game) return;
     clearTimers();
     setError(null);
     setResult(null);
@@ -248,7 +248,8 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
       setPhase('error');
       return;
     }
-    const scored = !!env.testContestId;
+    // FR-004: no signed-in user means practice only (no session row, no upload).
+    const scored = !!env.testContestId && !!session;
     const sessionId = Crypto.randomUUID();
     const startedAt = Date.now();
     const builder = createLogBuilder({
@@ -268,7 +269,7 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
     const b = await readBattery();
     builder.setBattery({ startLevel: b.level, startCharging: b.charging, startPowerSaver: b.powerSaver });
     if (!scored) {
-      builder.addError({ t: 0, code: 'practice_mode', message: 'No test contest configured: no session row, no upload. Measurement only.' });
+      builder.addError({ t: 0, code: 'practice_mode', message: 'Practice session (no sign-in or no test contest): no session row, no upload. Measurement only.' });
     }
     runRef.current = {
       sessionId, startedAt, playStartMs: null, loadStartMs: Date.now(), builder,
@@ -276,7 +277,7 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
     };
     try {
       await writeMarker({ sessionId, startedAt, device: readDevice(), config: { mode: env.playMode, controlStage: options.stage, metricsOn: options.metricsOn, gameSlug: game.slug, core: game.core, durationSec: env.sessionSeconds, baseUrl: env.playBaseUrl } });
-      if (scored && env.playMode === 'frame') {
+      if (scored && session && env.playMode === 'frame') {
         await createSessionRow({ sessionId, userId: session.user.id, contestId: env.testContestId!, gameId: game.id, durationSec: env.sessionSeconds });
       }
     } catch (e) {
@@ -370,6 +371,6 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
   return {
     phase, options, setOptions, runKey, remaining, liveFps, error, result, ending,
     url, injectedBefore, start, onMessage, shouldStart, logError, exit, send,
-    scored: !!env.testContestId,
+    scored: !!env.testContestId && !!session,
   };
 }

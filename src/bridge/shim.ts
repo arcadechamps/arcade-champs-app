@@ -37,6 +37,10 @@ const BODY = `
 
   /* ---- frame mode: translate the website frame's legacy messages ---- */
   if (cfg.mode === 'frame') {
+    // FR-015: the app's Start session tap is the start gesture, so EmulatorJS starts on load.
+    try {
+      Object.defineProperty(window, 'EJS_startOnLoaded', { configurable: true, get: function () { return true; }, set: function () {} });
+    } catch (e) {}
     window.addEventListener('message', function (e) {
       var d = e && e.data;
       if (!d || typeof d !== 'object') return;

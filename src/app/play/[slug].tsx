@@ -6,11 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import { useAuth } from '@/auth/AuthProvider';
 import { ControlsOverlay } from '@/controls/ControlsOverlay';
 import { resolveKeymap, systemForCore, type ButtonId } from '@/controls/keymap';
 import { getEnv } from '@/lib/env';
 import { fetchGame, type Game } from '@/lib/games';
+import { unplayableReason } from '@/lib/playable';
 import { shareLog } from '@/metrics/saveLog';
 import { SetupCard } from '@/play/SetupCard';
 import { SummaryCard } from '@/play/SummaryCard';
@@ -24,11 +24,10 @@ export default function PlayScreen() {
   useKeepAwake();
   const env = getEnv();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { session } = useAuth();
   const [game, setGame] = useState<Game | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const webRef = useRef<ComponentRef<typeof WebView>>(null);
-  const play = usePlaySession(game, session, webRef);
+  const play = usePlaySession(game, null, webRef);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -41,7 +40,14 @@ export default function PlayScreen() {
   }, []);
 
   useEffect(() => {
-    fetchGame(String(slug)).then((g) => (g ? setGame(g) : setLoadError('Game not found or not active.'))).catch((e) => setLoadError(String(e)));
+    fetchGame(String(slug))
+      .then((g) => {
+        if (!g) return setLoadError('Game not found or not active.');
+        const reason = unplayableReason(g); // FR-005
+        if (reason) return setLoadError(`${g.title} cannot be played in the app: ${reason}.`);
+        setGame(g);
+      })
+      .catch((e) => setLoadError(String(e)));
   }, [slug]);
 
   const keymap = useMemo(() => (game ? resolveKeymap({ slug: game.slug, core: game.core, keymapping: game.keymapping }) : null), [game]);
@@ -135,6 +141,7 @@ export default function PlayScreen() {
           setSupportMultipleWindows={false}
           allowFileAccess={false}
           allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
           bounces={false}
           scrollEnabled={false}
           overScrollMode="never"

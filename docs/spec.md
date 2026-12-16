@@ -49,14 +49,14 @@ There are no public end users in Phase 1.
 
 Priority: P1 must work for the review to be possible. P2 needed for a full verdict. P3 is a trial.
 
-### US1 (P1). Tester signs in and sees the test games
-- Given a valid test account, when the tester signs in, then the game list shows the configured test
-  games and the session survives an app restart. (FR-001, FR-003)
-- Given wrong credentials, when the tester signs in, then an error is shown and no session is stored. (FR-001)
-- Given the tester is signed out, when they try to open a game, then they are sent to sign-in. (FR-004)
+### US1 (P1). Tester opens the app and sees the games
+- Given the app opens, when the game list loads, then it shows every active game the web admin has
+  published in the `games` table, with no sign-in. (FR-003)
+- Given a game has no ROM file or uses the custom core, when the list shows it, then it is marked as not
+  playable in the app and cannot be opened. (FR-005)
 
 ### US2 (P1). Tester plays a game in landscape
-- Given a signed-in tester, when they tap a game, then the phone locks to landscape, stays awake, and
+- Given the game list, when the tester taps a playable game, then the phone locks to landscape, stays awake, and
   the game becomes playable. (FR-010, FR-011, FR-015)
 - Given the game is loading, when 20 seconds pass with no ready signal, then the tester sees an error
   with Retry and the failure is logged. (FR-015)
@@ -115,12 +115,19 @@ Priority: P1 must work for the review to be possible. P2 needed for a full verdi
 Each requirement is testable. "App" means the mobile app. "Page" means the web page in the WebView.
 
 ### Access
-- FR-001 The app MUST sign in with email and password against the existing Supabase project and persist
-  the session across restarts.
-- FR-002 The app MUST provide sign-out that clears the stored session.
-- FR-003 The app MUST list games where `is_active` is true and whose slug is in the configured test list,
-  showing title and core.
-- FR-004 The play screen MUST NOT be reachable without a signed-in session.
+- FR-001 Sign-in (email and password, existing Supabase project) is required only to enter a contest
+  (scored sessions). It is never required to browse or practise (Q8, 16 Dec 2026). The sign-in screen
+  and auth provider stay in the repository, idle, until contest entry is built.
+- FR-002 Sign-out clears the stored session. Available only where sign-in is in use.
+- FR-003 The app MUST list games where `is_active` is true, showing title and core. If the optional
+  test list (`EXPO_PUBLIC_TEST_GAME_SLUGS`) is set, only those slugs are shown; if it is empty, all
+  active games are shown.
+- FR-004 Practice is free and needs no account: every session without a contest is practice, with no
+  session row, no screenshot upload and no score (Art. II). Entering a contest MUST require a signed-in
+  user; without one the app sends the tester to sign-in and does not start a scored session. Hosted
+  mode (FR-012) needs sign-in too.
+- FR-005 A game with no ROM file, or with the `custom` core, MUST be shown as not playable in the app,
+  with the reason, and MUST NOT open the play screen.
 
 ### Playing
 - FR-010 The play screen MUST lock orientation to landscape on entry and restore it on exit.
@@ -134,6 +141,9 @@ Each requirement is testable. "App" means the mobile app. "Page" means the web p
   wraps the player and anti-cheat). Frame mode is the default until hosted mode is delivered.
 - FR-015 The app MUST detect page readiness, record the load time from tap to ready, and show an error
   with Retry if readiness does not arrive within 20 seconds.
+  In frame mode the tester's "Start session" tap is the only start gesture: the injected shim makes
+  EmulatorJS start on load (`EJS_startOnLoaded`), so no second tap on the page's Play button counts
+  against the 20 seconds, and media may play without a further gesture.
 - FR-016 The app MUST run a session timer for the configured duration (default 900 s, test contests may
   use less) and start the end-of-session flow when it reaches zero.
 - FR-017 Leaving the play screen MUST ask for confirmation, then end the session as `abandoned`.
@@ -224,6 +234,9 @@ These restate constitution Article I as testable rules.
 - NFR-005 No secret or personal data in the repository, logs or exports (constitution Art. VII).
 - NFR-006 App cold start to game list under 3 seconds on the low-end phone (recorded, not a gate).
 - NFR-007 All user-visible errors are readable on a landscape phone screen and never require a debugger.
+- NFR-008 A local Android development build (`npm run android`) succeeds on a Windows build machine,
+  including native paths over 260 characters, with no hand edits to `android/`. Builds on other
+  operating systems are unaffected.
 
 ## 7. Measurements and pass marks
 
@@ -294,6 +307,7 @@ from its public CDN; the Supabase anon key is publishable by design.
 |---|---|
 | Q3 | Hosted route versus bundled page: hosted first; bundled decided at the review (ADR-002). |
 | Q4 | Backend work needed: D1 to D4 above. |
+| Q8 | Sign-in (16 Dec 2026, Danjuma): practice is free with no sign-in; sign-in comes in only when a tester enters a contest. Until contest entry exists, the sign-in code stays idle, not deleted. The web admin controls content; the app lists all active games from Supabase. The frame page is served from the public site (`www.arcadechamps.com`); `play.arcadechamps.com` is behind Vercel login and cannot load in a WebView. |
 | Legal | Rights, store policy and real-money rules are parked with the legal team and are out of this spec. |
 
 ## 11. Review and acceptance checklist

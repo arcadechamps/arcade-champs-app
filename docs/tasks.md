@@ -38,7 +38,7 @@ Nothing has been run on a phone yet.
 ## Phase 2. App shell and play flow (US1, US2, US3, US4, US9 groundwork)
 
 - [x] T-21 Supabase client with AsyncStorage and a visible configuration-error screen. FR-001. `lib/supabase.ts`, `app/_layout.tsx`
-- [x] T-22 Sign-in screen and auth gate (signed-out users cannot reach play). FR-001, FR-002, FR-004. `auth/AuthProvider.tsx`, `app/login.tsx`
+- [x] T-22 Sign-in screen and auth provider, now idle (not gated; needed for contest entry, T-48). FR-001, FR-002. `auth/AuthProvider.tsx`, `app/login.tsx`
 - [x] T-23 Game list from `games`, filtered by test slugs, recovered-session banner. FR-003, FR-054. `app/index.tsx`
 - [x] T-24 Play screen: landscape lock, keep-awake, WebView with allowlist and injected shim, load timeout, back confirmation, HUD. FR-010 to FR-018. `app/play/[slug].tsx`, `play/usePlaySession.ts`
 - [x] T-25 Setup card (control stage, metrics switch) and summary card with pass-mark indicators, share. FR-024, FR-054 to FR-056. `play/SetupCard.tsx`, `play/SummaryCard.tsx`
@@ -57,6 +57,8 @@ Nothing has been run on a phone yet.
 - [ ] T-35 (device) First measurements per test plan sections 4 to 8 on one low-end and one recent Android phone. US4, PM-1 to PM-7.
 - [x] T-36 Contract fixtures: messages as `game-frame.html` posts them, run through the shim into `parsePageMessage`, plus a drift check that reads the website file when it is present (`WEB_REPO_PATH` or the sibling checkout). Plan section 9. `bridge/fixtures/gameFrame.ts`, `bridge/contract.test.ts`
 - [x] T-37 Screen tests with Testing Library for the setup card (stage and metrics choices, start and exit) and the summary card (numbers, pass marks, warnings, share). NFR-002. The auth gate redirect needs the router and stays a device check in T-31.
+- [ ] T-48 (blocked: contest entry design) Require sign-in only when entering a contest; practice stays free. FR-001, FR-004.
+- [x] T-47 Practice without sign-in (spec Q8): game list shows every active game from the web admin, unplayable games (no ROM, custom core) are greyed with the reason, sessions run as practice, frame page served from `www.arcadechamps.com`, EmulatorJS starts on load so the 20 s limit covers no second tap (verified on the Lean_Phone emulator: Contra reaches page:ready in about 7 s). FR-001 to FR-005, FR-015. `app/index.tsx`, `app/_layout.tsx`, `lib/playable.ts`, `bridge/shim.ts`
 - [ ] T-38 (blocked: D1) Scored frame-mode session against the test contest; verify the row, three screenshots and the reader result. US5, PM-6.
 - [ ] T-39 (blocked: D3, Q5) Hosted mode: `/m/play/:slug`, session injection check, `anticheat:verdict`, touch counting. FR-040, FR-041, FR-043, FR-044, US6.
 - [ ] T-40 (device) Interruption matrix: call, notification shade, lock, app switch, rotation; compare app-side and page-side focus events. FR-044.

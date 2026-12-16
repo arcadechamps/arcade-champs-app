@@ -66,8 +66,7 @@ These findings shaped the design. They correct assumptions in the v0.1 draft.
 ```
 ┌────────────────────────── Phone ──────────────────────────┐
 │ Expo app                                                  │
-│  src/app/*  screens: sign-in, game list, play, sign-up    │
-│  ├─ auth/      Supabase session (AsyncStorage)            │
+│  src/app/*  screens: game list, play, sign-up check       │
 │  ├─ session/   create row, schedule, upload, score read   │
 │  ├─ bridge/    zod schemas · shim · command builders      │
 │  ├─ controls/  layouts · overlay (Stage 2)                │
@@ -78,7 +77,7 @@ These findings shaped the design. They correct assumptions in the v0.1 draft.
 │    mode hosted: /m/play/:slug?contest=...   (Hamza, D3)   │
 └───────────────┬───────────────────────────────────────────┘
                 │ HTTPS
-   play.arcadechamps.com (Vercel) · Supabase · score reader
+   www.arcadechamps.com (Vercel) · Supabase · score reader
 ```
 
 ### 3.1 Play modes (ADR-003)
@@ -200,12 +199,10 @@ arcade-champs-app/
   docs/            constitution.md · spec.md · plan.md · tasks.md · test-plan.md · results.md
   src/
     app/           Expo Router screens
-      _layout.tsx        providers, auth gate
-      index.tsx          game list (FR-003)
-      login.tsx          sign-in (FR-001)
+      _layout.tsx        stack, configuration-error screen (no sign-in, spec Q8)
+      index.tsx          game list, every active game (FR-003, FR-005)
       signup-check.tsx   sign-up in WebView + fallback (FR-060, FR-061)
       play/[slug].tsx    player (FR-010 to FR-018, FR-030 to FR-034)
-    auth/          AuthProvider, useAuth
     bridge/        messages.ts (zod) · shim.ts · commands.ts · url.ts · allowlist.ts
     controls/      layouts.ts · keymap.ts · placement.ts · touchTracker.ts · ControlsOverlay.tsx
     metrics/       stats.ts (pure maths) · sessionLog.ts · export.ts · deviceInfo.ts · useMetrics.ts
@@ -316,7 +313,7 @@ See [test-plan.md](test-plan.md) for the device procedure and [results.md](resul
 ```
 EXPO_PUBLIC_SUPABASE_URL=
 EXPO_PUBLIC_SUPABASE_ANON_KEY=
-EXPO_PUBLIC_PLAY_BASE_URL=https://play.arcadechamps.com
+EXPO_PUBLIC_PLAY_BASE_URL=https://www.arcadechamps.com
 EXPO_PUBLIC_PLAY_MODE=frame            # frame | hosted
 EXPO_PUBLIC_TEST_CONTEST_ID=           # from Hamza (D1)
 EXPO_PUBLIC_TEST_GAME_SLUGS=           # comma list, from spec Q1

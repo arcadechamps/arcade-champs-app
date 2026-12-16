@@ -38,6 +38,20 @@ describe('shim: legacy message translation (frame mode)', () => {
   });
 });
 
+describe('shim: auto start (FR-015)', () => {
+  it('in frame mode keeps EJS_startOnLoaded true even when the page sets it false', () => {
+    const h = harness();
+    h.win.EJS_startOnLoaded = false;
+    expect(h.win.EJS_startOnLoaded).toBe(true);
+  });
+
+  it('in hosted mode leaves EJS_startOnLoaded to the page', () => {
+    const h = harness({ mode: 'hosted' });
+    h.win.EJS_startOnLoaded = false;
+    expect(h.win.EJS_startOnLoaded).toBe(false);
+  });
+});
+
 describe('shim: frame metrics', () => {
   it('reports about 60 fps for steady 60 fps', () => {
     const h = harness();

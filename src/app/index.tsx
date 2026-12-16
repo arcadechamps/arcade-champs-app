@@ -1,17 +1,16 @@
-// Implements: FR-002, FR-003, FR-054 (recovered logs), spec section 2.
+// Implements: FR-003, FR-005, FR-054 (recovered logs), spec section 2. No sign-in (spec Q8).
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@/auth/AuthProvider';
 import { getEnv } from '@/lib/env';
 import { fetchTestGames, type Game } from '@/lib/games';
+import { unplayableReason } from '@/lib/playable';
 import { recoverInterruptedSession } from '@/session/recoveryStore';
 import { Button } from '@/ui/Button';
 import { colors } from '@/ui/theme';
 
 export default function GameList() {
-  const { signOut } = useAuth();
   const env = getEnv();
   const [games, setGames] = useState<Game[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,12 +37,10 @@ export default function GameList() {
     <SafeAreaView style={styles.wrap}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Test games</Text>
-          <Text style={styles.sub}>
-            {env.playMode} mode · {env.testContestId ? 'test contest set' : 'practice only (no EXPO_PUBLIC_TEST_CONTEST_ID)'}
-          </Text>
+          <Text style={styles.title}>Games</Text>
+          <Text style={styles.sub}>{env.playMode} mode · practice sessions · {new URL(env.playBaseUrl).host}</Text>
         </View>
-        <Button title="Sign out" kind="ghost" onPress={() => void signOut()} />
+        <Button title="Sign-up check" kind="ghost" onPress={() => router.push('/signup-check')} />
       </View>
 
       {recovered ? <Text style={styles.warn}>Recovered an interrupted session. Log saved as {recovered}.</Text> : null}
@@ -55,21 +52,26 @@ export default function GameList() {
       ) : games === null ? (
         <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
       ) : games.length === 0 ? (
-        <View style={styles.center}><Text style={styles.sub}>No active games match EXPO_PUBLIC_TEST_GAME_SLUGS.</Text></View>
+        <View style={styles.center}><Text style={styles.sub}>{env.testGameSlugs.length ? 'No active games match EXPO_PUBLIC_TEST_GAME_SLUGS.' : 'No active games. Add one in the web admin.'}</Text></View>
       ) : (
         <FlatList
           data={games}
           keyExtractor={(g) => g.id}
           contentContainerStyle={{ padding: 16, gap: 10 }}
-          renderItem={({ item }) => (
-            <Pressable
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-              onPress={() => router.push({ pathname: '/play/[slug]', params: { slug: item.slug } })}
-            >
-              <Text style={styles.rowTitle}>{item.title}</Text>
-              <Text style={styles.rowSub}>{item.slug} · {item.core}</Text>
-            </Pressable>
-          )}
+          renderItem={({ item }) => {
+            const reason = unplayableReason(item); // FR-005
+            return (
+              <Pressable
+                disabled={!!reason}
+                style={({ pressed }) => [styles.row, reason ? styles.rowOff : null, pressed && { opacity: 0.7 }]}
+                onPress={() => router.push({ pathname: '/play/[slug]', params: { slug: item.slug } })}
+              >
+                <Text style={styles.rowTitle}>{item.title.trim()}</Text>
+                <Text style={styles.rowSub}>{item.slug} · {item.core}</Text>
+                {reason ? <Text style={styles.rowWarn}>Not playable in the app: {reason}</Text> : null}
+              </Pressable>
+            );
+          }}
         />
       )}
     </SafeAreaView>
@@ -87,4 +89,6 @@ const styles = StyleSheet.create({
   row: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 16 },
   rowTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
   rowSub: { color: colors.muted, marginTop: 2 },
+  rowOff: { opacity: 0.5 },
+  rowWarn: { color: colors.warn, marginTop: 4, fontSize: 12 },
 });

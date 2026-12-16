@@ -25,6 +25,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "./plugins/withWindowsCmake",
       "expo-router",
       "expo-dev-client",
       "expo-screen-orientation",

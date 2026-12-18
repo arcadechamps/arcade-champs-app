@@ -68,7 +68,7 @@ Order: randomise game order per phone so heat from one game does not always foll
 ## 4. Session protocol (one 15-minute session)
 
 1. Complete the pre-flight checklist. Note start time and battery level.
-2. Open the app (no sign-in, spec Q8), choose the game, choose Stage 1 or 2 and the metrics switch.
+2. Open the app (no sign-in, spec Q8), choose the game. The session starts at once with Stage 1 and sampling on (FR-024, amended 18 Dec 2026). Stage 2 and the metrics-off run wait for Q12.
 3. Tap Start session. Note the time of the tap. Wait for the game; it starts on its own (FR-015). If there
    is no sound (iOS may still hold audio until a touch), tap the game once and note it (PM-3).
 4. Play for the full duration with a repeatable routine: continuous play, not pausing, no leaving the app.

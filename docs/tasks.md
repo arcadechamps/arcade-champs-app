@@ -69,6 +69,28 @@ Nothing has been run on a phone yet.
 - [ ] T-45 Metrics-off overhead run per phone. FR-056, R7.
 - [ ] T-46 Review pack: `results.md` complete, evidence linked, go or no-go recommendation, ADR-002 decision (bundled page). US9.
 
+## Phase 4. Menu redesign (plan section 11; FR-070 to FR-078, NFR-009)
+
+- [x] T-49 Expo Router v58 docs read (native tabs, Link, Redirect). No tabs API used: plain Stack plus a custom bottom bar (plan 11.1). (no code)
+- [x] T-50 (test-first) Palette in `src/ui/theme.ts` (Stitch values, same key names); WCAG ratio helper `ui/contrast.ts`, 4 tests. FR-070, NFR-002.
+- [x] T-51 [P] (test-first) Copy guard `ui/copyGuard.ts`, 4 tests. Checked on onboarding text by test; dashboard and Free Play copy checked by hand only. FR-070, FR-074.
+- [x] T-52 [P] (test-first) Onboarding "seen" flag `onboarding/seen.ts`, 7 tests incl. storage failure. FR-076.
+- [x] T-53 Fonts Alata, Instrument Sans, Spline Sans Mono from `@expo-google-fonts/*` (OFL), loaded with `useFonts` in the root layout; native splash held until loaded. FR-070, plan 11.5a.
+- [x] T-54 Splash (`app/index.tsx`): placeholder logo with one label, "Enter Arcade" and "Browse Free Games". FR-071.
+- [x] T-55 Onboarding (`app/onboarding.tsx`): three steps, Skip, Next, Start Playing. Shows only on first launch. No animation is used, so reduced motion needs no code. FR-076, FR-077.
+- [~] T-56 Dashboard (`app/dashboard.tsx`) and bottom bar (`ui/BottomNav.tsx`) with Home and Free Play. Contests and Rankings join the bar with T-58. FR-072, FR-077.
+- [x] T-57 Free Play (`app/free-play.tsx`): game list moved from the old index, same FR-003 query and playable filter, plus title search (`lib/gameFilter.ts`, 4 tests). FR-073, FR-003.
+- [x] T-58 (test-first) Contests (`app/contests.tsx`, disabled "Not open yet" entry) and Rankings (`app/rankings.tsx`, fixed TEST fixtures, marked TEST DATA), both in the bar. Visual only (Q9, answered 18 Dec 2026). Neutral copy; Q11 wording still for William. 8 tests in `ui/contestsRankings.test.tsx`. FR-074, FR-075, FR-077. Device check pending.
+- [x] T-59 Screen flow tests `onboarding/flow.test.tsx` (7 tests: splash routing, onboarding steps, skip, storage failure). Written after the screens, so not test-first for those screens. NFR-009.
+- [ ] T-60 Layout check at 360, 390 and 430 pt, touch targets at least 48 pt, play screen unchanged. FR-077, FR-078. Open: needs a phone or emulator (pending device).
+- [x] T-61 (test-first) Shared game catalogue: `lib/catalog.ts` (19 tests) and `lib/catalogStore.ts` (10 tests): one shared request, device copy, 10-minute freshness, pull to refresh, play screen reads the cache first. FR-079.
+- [x] T-62 Thumbnails from the `game-thumbnails` bucket via the image render endpoint, `expo-image` disk cache, first six prefetched; top score and player from `get_global_leaderboard`. FR-080, FR-081.
+- [x] T-63 Screens restyled to the design (splash auto-advance, onboarding art, dashboard hero, stats, featured game, carousel, Free Play cards, platform chips, icon tab bar). Screen tests `ui/menus.test.tsx` (8 tests, incl. copy guard on rendered text). Checked on the Lean_Phone emulator (360 dp) for onboarding, dashboard and Free Play. FR-070, NFR-009.
+- [x] T-64 (test-first) Onboarding step 3 no longer promises live rankings: title "Chase the Top Scores", body points at the per-game top score (FR-081). Live rankings are not read in Phase 1 (FR-075). Test added to `onboarding/steps.test.ts`, seen failing first. FR-075, FR-076.
+- [x] T-66 (test-first) Play screen device lock moved to `play/useDeviceLock.ts`: skipped on web, failures logged not thrown. Fixes uncaught keep-awake and orientation errors seen in the web preview. 5 tests. FR-010, FR-011.
+- [x] T-67 (test-first) Remove the controls and metrics choice step from the player flow (FR-024 amended). The session starts on arrival with Stage 1 and sampling on. 2 tests in `play/playFlow.test.tsx`, seen failing first. Device check pending. Blocks T-34 and T-45 until Q12 is answered. FR-024, FR-056.
+- [ ] T-65 (device) First-launch onboarding on a real phone: fresh install shows three steps, Skip and Start Playing both reach the dashboard, and the next cold start skips onboarding. Clear app data before the check. Marks T-60's onboarding part. FR-076.
+
 ## Dependencies between open tasks
 
 ```

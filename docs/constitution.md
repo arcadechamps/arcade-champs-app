@@ -23,13 +23,15 @@ A score earned on a phone must be earned under the same rules as a score earned 
 3. Touch input that the anti-cheat engine cannot see or classify is treated as a fairness defect until
    a requirement says how it is counted (see spec FR-040 to FR-044).
 
-## Article II. Phase 1 stays away from money and real contests
+## Article II. Phase 1 build the app from design to usability  
 
-1. No wallet, top-up, withdrawal, prize or payment code ships in this repository in Phase 1.
-2. Phase 1 sessions run only against a dedicated test contest (zero entry fee, flagged as test) and
-   dedicated test accounts. Real players' contests and wallets are never touched.
+1. No wallet, top-up, withdrawal, prize or payment code ships in this repository in Phase 1, but you can implement the code UI if you need to, to get to the next phase.
+2. Phase 1 sessions run free or contest. Screen have been provide We want to use this to know if we can run our anti-cheat wasm script. 
 3. Phase 1 builds are never submitted to a store. Distribution is by development build, internal APK or
    an ad hoc or internal-TestFlight build to named testers.
+4. Should feel native. 
+
+NOTE: Don't write tests you don't have to for now only for what is very important 
 
 ## Article III. Measure, never assume
 

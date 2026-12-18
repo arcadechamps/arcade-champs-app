@@ -130,8 +130,9 @@ Each requirement is testable. "App" means the mobile app. "Page" means the web p
   with the reason, and MUST NOT open the play screen.
 
 ### Playing
-- FR-010 The play screen MUST lock orientation to landscape on entry and restore it on exit.
-- FR-011 The play screen MUST keep the screen awake while mounted and release it on exit.
+- FR-010 The play screen MUST lock orientation to landscape on entry and restore it on exit. (Added 18 Dec 2026: on web,
+  the browser preview, the lock is skipped without error, because web browsers refuse it. Phones are the target.)
+- FR-011 The play screen MUST keep the screen awake while mounted and release it on exit. (Same web exception as FR-010.)
 - FR-012 In hosted mode the page MUST be given the user's session without sending a token over the bridge
   (see plan ADR-003).
 - FR-013 The WebView MUST only load URLs whose origin is on the allowlist built from configuration.
@@ -158,8 +159,10 @@ Each requirement is testable. "App" means the mobile app. "Page" means the web p
   layout when the game has none.
 - FR-023 Overlay buttons MUST have a hit area of at least 44 by 44 points, stay within safe areas, and
   support at least three simultaneous touches.
-- FR-024 The tester MUST be able to choose Stage 1 or Stage 2 before a session and the choice MUST be
-  written to the session log.
+- FR-024 (amended 18 Dec 2026, owner decision: the choice step is removed from the player flow). The play screen
+  MUST NOT show a setup or choice step before a session. A session starts as soon as the game is ready to load,
+  with Stage 1 (built-in gamepad) and sampling on. The stage used MUST still be written to the session log.
+  The Stage 2 trial (T-34) needs a way to select Stage 2 that is not on the player screen; see FR-056 and T-67.
 
 ### Score capture
 - FR-030 At session start the app MUST create a `game_sessions` row (status `active`) for the test contest
@@ -210,7 +213,48 @@ Each requirement is testable. "App" means the mobile app. "Page" means the web p
 - FR-055 The end screen MUST show the in-app computed summary (average fps, 1% low fps, stall count over
   one second, input delay p50 and p95, load time, battery change) and mark each against its pass mark
   where the pass mark can be measured in-app.
-- FR-056 A setting MUST allow turning frame and latency sampling off, to measure overhead.
+- FR-056 A setting MUST allow turning frame and latency sampling off, to measure overhead. (Amended 18 Dec 2026:
+  the on-screen switch is removed with FR-024. Until a tester setting is specified, sampling stays on, and the
+  metrics-off run (T-45) and the Stage 2 trial (T-34) are blocked.)
+  `[NEEDS CLARIFICATION: Q12, how a tester selects Stage 2 and turns sampling off without the player screen: build flag, environment value or a hidden tester screen]`
+
+### Redesign and new screens (added 17 Dec 2026)
+Source of the look: the Stitch project "Retro Gaming Mobile App" (ID 4578619212479132248), saved as HTML in
+`docs/design/`. The HTML is a visual reference only. It is never copied into the app as a web page.
+- FR-070 The app's menu and shell screens MUST follow the Stitch designs for layout, colour and type. The
+  redesign changes how the menus look only. It MUST NOT change the play flow (FR-010 to FR-018), the bridge
+  (FR-040 to FR-044), measurement (FR-050 to FR-056) or anti-cheat rules (Art. I).
+- FR-071 The splash screen MUST show a placeholder logo. The final logo is supplied by the owner later, and
+  swapping it MUST need only one asset file to change.
+- FR-072 The dashboard MUST list active games from the same source and filter as FR-003 and MUST NOT add a
+  new data source.
+- FR-073 Free Play MUST start a practice session with no sign-in, as FR-004 requires, using the existing play
+  flow.
+- FR-074 The Contests screen MUST be visual only in Phase 1. Its entry action MUST be disabled and MUST NOT
+  take an entry fee, show a prize or call any payment or contest code (Art. II). (Q9 answered 18 Dec 2026:
+  visual only. Phase 1 copy is neutral, with no prize, money or entry-fee wording, even where the Stitch design has it.
+  Q11 stays open for the final wording check.)
+- FR-075 The Live Leaderboard MUST be visual only in Phase 1. It MUST show clearly marked test data and MUST
+  NOT read live results until a later requirement defines that source. The tab is labelled "Rankings".
+  (Q9 answered 18 Dec 2026: visual only.)
+- FR-076 The three onboarding screens MUST show on first launch only, MUST be skippable, MUST store the
+  "seen" flag on the device, and MUST NOT require sign-in.
+- FR-077 Menu screens MUST be portrait and MUST fit phone widths of 360 to 430 points without horizontal
+  scrolling, respecting safe areas. The play screen stays landscape (FR-010).
+- FR-078 Every tappable element on the new screens MUST have a hit area of at least 44 by 44 points.
+- FR-079 (added 17 Dec 2026, owner request) Game data MUST be fetched once and shared by every screen (splash,
+  dashboard, Free Play, play). One request runs at a time; a second caller reuses it. The last good list is kept
+  on the device so the menus show instantly on the next start, then refresh in the background when older than
+  10 minutes. Pull to refresh forces a new fetch. A failed refresh keeps the last good list on screen.
+- FR-080 Game cards MUST show the game's thumbnail from the `games.thumbnail_path` column, served from the public
+  `game-thumbnails` storage bucket (the website's source), resized by the server to the card size and cached on
+  disk by the image component. A game with no thumbnail shows a neutral placeholder.
+- FR-081 Game cards and the dashboard MAY show each game's top score and the player's public display name, read
+  once with the public `get_global_leaderboard` function, read only. Contest titles and prizes are not shown.
+  If that read fails, games still show without scores.
+- NFR-009 Each new screen MUST have a Testing Library test, written first (Art. V), that checks its
+  visible text, its navigation action and its disabled states. Device look is checked on a real phone
+  and marked "pending device" until then.
 
 ## 5. Parity rules (fairness)
 
@@ -300,6 +344,9 @@ from its public CDN; the Supabase anon key is publishable by design.
 | Q5 | Where does touch-to-input counting live: the page, or the injected shim? (FR-041) | Hamza | FR-041, hosted-mode anti-cheat test |
 | Q6 | How is iPhone thermal state read without a Mac? Options: Mac with Xcode Instruments, or a small native module (needs ADR). | Danjuma | PM-4 on iPhone |
 | Q7 | Sign-off of section 7 numbers. | William | Test week |
+| Q9 | Contests and Live Leaderboard in Phase 1: visual only with the entry action disabled (recommended), or left out until Phase 2? (FR-074, FR-075) | Danjuma | Build of FR-074, FR-075. **Answered 18 Dec 2026: visual only, both tabs added.** |
+| Q10 | The three uploaded images in the Stitch project (`image-adeac0`, `image-1fbd2a`, `image-1e26eb`) are not screens. What are they, and where are they kept? | Danjuma | Any use of those images |
+| Q11 | The Stitch copy says "Real Prizes", "Win $250 Amazon gift card", "Paid Contests", "Entry Fee" and "Prize Pool". Phase 1 has no prize code (Art. II) and legal review is parked. Proposal: Phase 1 menus use neutral copy with no prize, money, entry-fee or "real" wording, and the Stitch layout is kept. Confirm, or name the copy to keep. (FR-070, FR-074) `[NEEDS CLARIFICATION: Q11]` | Danjuma, with legal | Copy of splash, onboarding, dashboard, contests |
 
 ### Resolved
 

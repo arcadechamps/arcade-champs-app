@@ -1,6 +1,4 @@
 // Implements: FR-010 to FR-018, FR-021, FR-024, FR-030 to FR-034, FR-054, FR-055 (screen composition).
-import { useKeepAwake } from 'expo-keep-awake';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -8,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { ControlsOverlay } from '@/controls/ControlsOverlay';
 import { resolveKeymap, systemForCore, type ButtonId } from '@/controls/keymap';
-import { getEnv } from '@/lib/env';
+import { getCachedGame } from '@/lib/catalogStore';
 import { fetchGame, type Game } from '@/lib/games';
 import { unplayableReason } from '@/lib/playable';
 import { shareLog } from '@/metrics/saveLog';
-import { SetupCard } from '@/play/SetupCard';
 import { SummaryCard } from '@/play/SummaryCard';
+import { useDeviceLock } from '@/play/useDeviceLock';
 import { usePlaySession } from '@/play/usePlaySession';
 import { Button } from '@/ui/Button';
 import { colors } from '@/ui/theme';
@@ -21,8 +19,7 @@ import { colors } from '@/ui/theme';
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export default function PlayScreen() {
-  useKeepAwake();
-  const env = getEnv();
+  useDeviceLock(); // FR-010, FR-011: landscape and awake while mounted; skipped on web
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [game, setGame] = useState<Game | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -31,16 +28,10 @@ export default function PlayScreen() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  // FR-010: landscape on entry, restored on exit
   useEffect(() => {
-    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
-    return () => {
-      void ScreenOrientation.unlockAsync();
-    };
-  }, []);
-
-  useEffect(() => {
-    fetchGame(String(slug))
+    // FR-079: reuse the shared catalogue; only ask the network when the game is not cached.
+    const cached = getCachedGame(String(slug));
+    (cached ? Promise.resolve<Game | null>(cached) : fetchGame(String(slug)))
       .then((g) => {
         if (!g) return setLoadError('Game not found or not active.');
         const reason = unplayableReason(g); // FR-005
@@ -53,6 +44,16 @@ export default function PlayScreen() {
   const keymap = useMemo(() => (game ? resolveKeymap({ slug: game.slug, core: game.core, keymapping: game.keymapping }) : null), [game]);
   const system = game ? systemForCore(game.core) : null;
   const sessionLive = play.phase === 'loading' || play.phase === 'playing' || play.phase === 'ending';
+
+  // FR-024 (amended 18 Dec 2026): no choice step. The session starts as soon as the game is ready, once per visit.
+  const autoStarted = useRef(false);
+  const startPlay = play.start;
+  useEffect(() => {
+    if (game && keymap && play.phase === 'setup' && !autoStarted.current) {
+      autoStarted.current = true;
+      void startPlay();
+    }
+  }, [game, keymap, play.phase, startPlay]);
 
   const leave = useCallback(() => router.back(), []);
 
@@ -81,21 +82,7 @@ export default function PlayScreen() {
   };
 
   if (loadError) return <Centered text={loadError} action={<Button title="Back" onPress={leave} />} />;
-  if (!game || !keymap) return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
-
-  if (play.phase === 'setup') {
-    return (
-      <SetupCard
-        title={game.title}
-        options={play.options}
-        onChange={play.setOptions}
-        onStart={() => void play.start()}
-        onExit={leave}
-        scored={play.scored}
-        mode={env.playMode}
-      />
-    );
-  }
+  if (!game || !keymap || play.phase === 'setup') return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
 
   if (play.phase === 'summary' && play.result) {
     return (

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './Icon';
 import { colors, fonts, radius, type } from './theme';
 
-export const EMBLEM = require('../../assets/images/brand/emblem.jpg');
+export const EMBLEM = require('../../assets/images/brand/logo.png');
 
 export function AppHeader() {
   return (

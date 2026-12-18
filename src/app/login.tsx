@@ -24,7 +24,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
       <View style={styles.card}>
-        <Text style={styles.title}>Arcade Champs Test</Text>
+        <Text style={styles.title}>Arcade Champs</Text>
         <Text style={styles.sub}>Phase 1 device testing. Use a test account.</Text>
         <TextInput
           style={styles.input}

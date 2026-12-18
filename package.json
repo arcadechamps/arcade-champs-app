@@ -56,6 +56,7 @@
   },
   "scripts": {
     "start": "expo start",
+    "kill-port": "node scripts/kill-port.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "device:lean": "emulator -avd Lean_Phone",

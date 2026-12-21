@@ -192,6 +192,32 @@ and `anticheat:verdict`.
 
 No email, name or token is stored (Art. VII.4).
 
+### 3.6 Play page (FR-090 to FR-097, added 21 Dec 2026, owner Hamza)
+
+`play-page/index.html` + `play-page/play.js`, deployed as a static site (Cloudflare Pages) on our own origin.
+It reproduces the website frame's message contract and adds contest lockdown and telemetry. Details and every
+message: [bridge-contract.md](bridge-contract.md). Facts it relies on, checked in EmulatorJS 4.2.3 source:
+`GameManager.simulateInput` is the one input path; indexes 24 to 29 are the state and speed hotkeys; the
+context menu calls `quickSave`/`quickLoad` directly; the keyboard listener sits on the emulator's parent
+element; `EJS_disableLocalStorage` stops saved settings and cheats from loading.
+
+### 3.7 Server-owned sessions (FR-100 to FR-105, planned, owner Hamza)
+
+Edge Functions named `mobile-*` and a separate `mobile` schema in the shared Supabase project, with its own
+migration runner (`backend/db/`). Website objects are read only. See `backend/README.md` for the safety rules.
+
+### ADR-010. Our own play page, website untouched (21 Dec 2026, Hamza; pending Danjuma review)
+Decision: the app loads `play-page/` instead of the website's `game-frame.html`. Consequence: the website is
+never edited for the app, EmulatorJS is pinned, and the lockdown lives where the game runs. The app changes
+only its base URL; `/game-frame.html` is served by the play page host too.
+
+### ADR-011. Proposal: drop hosted mode (21 Dec 2026, Hamza; needs Danjuma's decision)
+Hosted mode (`/m/play/:slug`, dependency D3) would need a new website route and token injection into the
+website's storage. With FR-100 to FR-105 the server owns the session, score and verdict, so frame mode on the
+play page gives the same fairness. Proposal: remove hosted mode and D3. Constitution Art. I.1 ("the app never
+re-implements the engine") would need an amendment PR: the server re-implements the website engine's rules,
+checked against the WASM with shared test vectors.
+
 ## 4. Project structure
 
 ```

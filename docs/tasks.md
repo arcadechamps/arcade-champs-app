@@ -91,6 +91,16 @@ Nothing has been run on a phone yet.
 - [x] T-67 (test-first) Remove the controls and metrics choice step from the player flow (FR-024 amended). The session starts on arrival with Stage 1 and sampling on. 2 tests in `play/playFlow.test.tsx`, seen failing first. Device check pending. Blocks T-34 and T-45 until Q12 is answered. FR-024, FR-056.
 - [ ] T-65 (device) First-launch onboarding on a real phone: fresh install shows three steps, Skip and Start Playing both reach the dashboard, and the next cold start skips onboarding. Clear app data before the check. Marks T-60's onboarding part. FR-076.
 
+## Phase 5. Play page, anti-cheat and backend (owner Hamza, added 21 Dec 2026)
+
+- [x] T-70 Play page `play-page/` (EmulatorJS 4.2.3 pinned, contest lockdown, input and touch telemetry, frame samples, end-of-session pause, overlay key mapping, optional recording) and contract `docs/bridge-contract.md`. 27 tests in `bridge/playPage.test.ts` with fixture `bridge/fixtures/playPage.ts`. Note: tests were written alongside the code, not first. FR-090 to FR-097. Device check pending.
+- [ ] T-71 (device) Deploy `play-page/` to Cloudflare Pages; run practice sessions on the Lean and Mid phones; read `ac_hello` (WASM, captureStream, MediaRecorder) and the press counts. FR-090, FR-093, FR-094.
+- [x] T-72 `mobile` schema migration, migration runner with its own version table, and a guard that rejects SQL outside the `mobile` schema. Files only, not applied. `backend/db/`. FR-100 to FR-105 groundwork.
+- [ ] T-73 Edge Functions `mobile-session-start`, `-heartbeat`, `-upload`, `-submit`, `-finalize`. FR-100 to FR-105.
+- [ ] T-74 Score reader copy for mobile (n8n, secret header), called only by the server. FR-103.
+- [ ] T-75 (Danjuma) Shim and zod schemas for `ac_*` messages; base URL and allowlist for the play page; stop counting raw `touchstart` as inputs. bridge-contract section 7.
+- [ ] T-76 (Danjuma) Replace `createSessionRow`, `uploadScreenshotWithRetry`, `readScore`, `finishSessionRow` with the `mobile-session-*` functions once T-73 lands. FR-100 to FR-103.
+
 ## Dependencies between open tasks
 
 ```

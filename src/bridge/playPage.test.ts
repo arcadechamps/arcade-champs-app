@@ -20,6 +20,7 @@ function setup(query = '', opts: { controls?: Record<number, Record<number, { va
   const docListeners: Record<string, ((e: any) => void)[]> = {};
   const calls: [number, number, number][] = [];
   const saved: string[] = [];
+  const cleared: number[] = [];
 
   const gm: any = {
     simulateInput: (p: number, i: number, v: number) => { calls.push([p, i, v]); },
@@ -60,14 +61,14 @@ function setup(query = '', opts: { controls?: Record<number, Record<number, { va
     now: () => wall,
     perfNow: () => perf,
     setInterval: (fn: () => void, ms: number) => { intervals.push({ fn, ms }); return intervals.length; },
-    clearInterval: () => undefined,
+    clearInterval: (id: number) => { cleared.push(id); },
     setTimeout: (fn: () => void, ms: number) => { timeouts.push({ fn, ms }); return timeouts.length; },
     requestAnimationFrame: () => 1,
   });
   play.install();
 
   return {
-    play, gm, emu, win, doc, posted, calls, saved, intervals, timeouts,
+    play, gm, emu, win, doc, posted, calls, saved, intervals, timeouts, cleared,
     advance(ms: number) { perf += ms; wall += ms; },
     fireDoc(type: string, e: any) { (docListeners[type] || []).forEach((f) => f({ type, target: doc, ...e })); },
     fireWin(type: string, e: any) { (winListeners[type] || []).forEach((f) => f({ type, ...e })); },
@@ -121,6 +122,16 @@ describe('play page: contest lockdown (FR-091, FR-092)', () => {
     s.gm.simulateInput(0, index, 1);
     expect(s.calls).toHaveLength(0);
     expect(s.ofType('ac_blocked_input')[0]).toMatchObject({ index });
+  });
+
+  it('counts a held blocked key once, not once per key repeat (device test 21 Dec)', () => {
+    const s = setup();
+    s.play.onGameStart();
+    for (let n = 0; n < 20; n++) s.gm.simulateInput(0, 24, 1);
+    s.gm.simulateInput(0, 24, 0);
+    s.gm.simulateInput(0, 24, 1);
+    expect(s.ofType('ac_blocked_input')).toHaveLength(2);
+    expect(s.calls).toHaveLength(0);
   });
 
   it('lets special indexes through in free mode', () => {
@@ -189,6 +200,16 @@ describe('play page: end of session (FR-042, FR-031)', () => {
     s.advance(2000);
     s.runTimeouts();
     expect(s.ofType('emulator_screenshot')[0]).toMatchObject({ index: 3, data: PNG_DATA_URL });
+  });
+
+  it('stops recording touches and stops its timers after the end (device test 21 Dec)', () => {
+    const s = setup();
+    s.play.onGameStart();
+    s.play.endSession();
+    s.fireDoc('touchstart', { changedTouches: [{ identifier: 1, clientX: 1, clientY: 2 }], isTrusted: true });
+    s.play.flush();
+    expect(s.ofType('ac_touch_batch')).toHaveLength(0);
+    expect(s.cleared.sort()).toEqual([1, 2, 3]);
   });
 
   it('blocks trusted keyboard events after the end', () => {

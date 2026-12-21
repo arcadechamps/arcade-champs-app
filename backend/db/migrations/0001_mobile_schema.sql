@@ -167,7 +167,7 @@ create table mobile.page_versions (
   status   mobile.page_version_status not null default 'allowed',
   added_at timestamptz not null default now()
 );
-insert into mobile.page_versions (version, status) values ('play-1.0.0', 'current');
+insert into mobile.page_versions (version, status) values ('play-1.0.0', 'retired'), ('play-1.0.1', 'current');
 
 -- ---------------------------------------------------------------- initial rules
 -- Thresholds start from the website engine's defaults (useAntiCheat.ts DEFAULT_CONFIG) and are tuned per

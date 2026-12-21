@@ -16,7 +16,7 @@
 (function (root) {
   'use strict';
 
-  var PAGE_VERSION = 'play-1.0.0';
+  var PAGE_VERSION = 'play-1.0.1';
   var EJS_VERSION = '4.2.3';
   var EJS_DATA_PATH = 'https://cdn.emulatorjs.org/' + EJS_VERSION + '/data/';
 
@@ -93,16 +93,17 @@
         state.totals.droppedAfterEnd++;
         return false;
       }
+      var key = player + ':' + index;
+      var prev = state.padState[key] || 0;
+      state.padState[key] = value;
       if (contest && index >= SPECIAL_MIN && index <= SPECIAL_MAX) {
-        if (value) {
+        // Count press edges only: a held key repeats keydown, which is one attempt, not many.
+        if (value && prev === 0) {
           state.totals.blocked++;
           post({ type: 'ac_blocked_input', index: index, t: rel() });
         }
         return false;
       }
-      var key = player + ':' + index;
-      var prev = state.padState[key] || 0;
-      state.padState[key] = value;
       if (!state.injecting && prev === 0 && value !== 0 && state.totals.inputs < MAX_EVENTS) {
         var src = sourceNow();
         state.totals.inputs++;
@@ -207,6 +208,7 @@
 
     /* ---------------- touches ---------------- */
     function onTouch(evt) {
+      if (state.ended) return; // after the end, taps reach nothing and are not evidence of play
       var list = evt.changedTouches || [];
       if (evt.type === 'touchstart') state.touchesDown += list.length;
       else state.touchesDown = Math.max(0, state.touchesDown - list.length);
@@ -314,6 +316,7 @@
       if (state.ended) return;
       state.ended = true;
       flush();
+      while (state.timers.length) env.clearInterval(state.timers.pop());
       var emu = win.EJS_emulator;
       // Freeze the frame directly: deterministic for every core, unlike sending a game's own pause key.
       state.injecting = true;

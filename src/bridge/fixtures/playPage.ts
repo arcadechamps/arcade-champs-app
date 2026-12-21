@@ -33,7 +33,7 @@ export const PLAY_PAGE_EXAMPLES: Record<PlayPageMessageType, Record<string, unkn
   ac_blocked_input: { type: 'ac_blocked_input', index: 27, t: 40_000 },
   ac_speed_reset: { type: 'ac_speed_reset', count: 1, t: 41_000 },
   ac_hello: {
-    type: 'ac_hello', pageVersion: 'play-1.0.0', ejsVersion: '4.2.3', platform: 'android', contest: true,
+    type: 'ac_hello', pageVersion: 'play-1.0.1', ejsVersion: '4.2.3', platform: 'android', contest: true,
     virtualGamepad: true, wasm: true, captureStream: true, mediaRecorder: true, webm: true, mp4: false,
     wrapped: true, touchPoints: 5,
   },

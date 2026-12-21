@@ -101,3 +101,40 @@ so the server re-checks everything it can against its own clock (spec FR-100 onw
 - Add fields, never rename or remove them without bumping the contract version here and in `PAGE_VERSION`.
 - The server will accept a list of known page versions (rule `PAGE_VERSION`, plan section 3.7), so an old
   page keeps working until it is retired on purpose.
+
+## 9. Server API for the app (FR-100 to FR-105; owner Hamza, caller Danjuma)
+
+Edge Function `mobile-session` at `${EXPO_PUBLIC_SUPABASE_URL}/functions/v1/mobile-session/<action>`.
+Every call sends the player's access token: `Authorization: Bearer <access_token>` and `apikey: <anon key>`.
+Practice sessions never call it (spec FR-004). Contest mode stays switched off on the server until William
+approves it (`CONTESTS_DISABLED`); Phase 1 uses `mode: "test"`.
+
+| action | request | response |
+|---|---|---|
+| `POST start` | JSON `{ gameId, mode: "test", platform: "android"\|"ios", appVersion, pageVersion }` (`pageVersion` from `ac_hello`, or the value the app ships with) | 201 `{ sessionId, nonce, status, durationSeconds, playStartedAt: null, deadlineAt: null, result: "pending", serverNow }` |
+| `POST heartbeat` | headers `x-session-id`, `x-session-nonce`; JSON `{ seq, page: [...], app: { focus: [...] } }`, max 64 KB | 200 `{ playStartedAt, deadlineAt, serverNow, ... }` |
+| `POST upload` | headers as above; multipart `kind=screenshot`, `index=1\|2\|3`, `file=<png>` (max 3 MB) | 201 `{ ok: true, index }` |
+| `POST recording-url` | headers as above; JSON `{ mime: "video/webm"\|"video/mp4" }` | 200 `{ path, url, token }`: upload the file to `url` with a PUT before `submit` |
+| `POST submit` | headers as above, empty body | 202 with the session view; the server reads the score and judges in the background |
+| `GET status?id=<sessionId>` | token only | 200 `{ status, score, result: "pending"\|"counted"\|"under_review"\|"not_counted", ... }` |
+
+Rules for the app:
+1. Keep `nonce` in memory only. Never put it in the WebView, the session log, AsyncStorage or any export.
+2. Heartbeat `seq` starts at 0 and goes up by one. Send seq 0 as soon as `emulator_game_start` arrives:
+   the server starts the clock then (capped at 60 s after `start`). The server's `deadlineAt` is the real
+   end; the on-screen countdown is display only.
+3. `page` is the list of page messages received since the last heartbeat, unchanged: every `ac_*` message
+   except `ac_recording_ready`, and no `emulator_screenshot` (screenshots go through `upload`). If the batch
+   would pass 64 KB, send two heartbeats.
+4. `app.focus` lists AppState changes since the last heartbeat as `{ t: Date.now(), state }`.
+5. Send a heartbeat every 15 s, and a last one right after `ac_session_end`, then the uploads, then `submit`.
+6. Retries: on a network error, resend the same request with the same `seq` or `index`. `409 DUPLICATE`
+   means the first one arrived, so treat it as success. Do not retry 4xx answers other than 429.
+7. Screenshot 1 and 2 at T-15 and T-10 as today. Screenshot 3 is accepted from 20 s before `deadlineAt`
+   to 90 s after it.
+8. Show the result from `status` (poll every 3 s, up to 2 minutes). Never show rule names: the server
+   does not send them.
+
+Errors are `{ error: CODE }`: 400 `BAD_REQUEST`, 401 `UNAUTHORIZED`, 403 `CONTESTS_DISABLED`, 404 `NO_SESSION`,
+409 `SESSION_ACTIVE` / `DUPLICATE` / `NOT_STARTED` / `SESSION_CLOSED`, 410 `PAST_DEADLINE`,
+413 `PAYLOAD_TOO_LARGE`, 415 `UNSUPPORTED_MEDIA`, 422 `GAME_NOT_PLAYABLE`, 425 `TOO_EARLY`, 429 `TOO_FAST`.

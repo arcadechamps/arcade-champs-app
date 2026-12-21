@@ -240,21 +240,24 @@ frame mode keeps working; only the base URL changes (bridge-contract section 7).
   as overlay input.
 - FR-097 `vgamepad=0` MUST hide EmulatorJS's own touch gamepad (dependency D8, now met by the play page).
 
-### Server-owned sessions (added 21 Dec 2026 by Hamza; planned, not built yet)
+### Server-owned sessions (added 21 Dec 2026 by Hamza; built, not deployed)
 Detail: Hamza's anti-cheat plan (Claude project doc `05-anticheat-master-plan.md`, version 2). All mobile data
 lives in a separate `mobile` database schema; nothing is written to the website's tables until William
 approves mobile in real contests.
-- FR-100 A scored session MUST be started by the server (`mobile-session-start`), which sets the session id,
+- FR-100 A scored session MUST be started by the server (`mobile-session/start`), which sets the session id,
   a one-time nonce and the deadline from the server clock. The app MUST NOT insert or update `game_sessions`.
-- FR-101 Telemetry from the play page MUST reach the server in heartbeats (`mobile-session-heartbeat`) that
+- FR-101 Telemetry from the play page MUST reach the server in heartbeats (`mobile-session/heartbeat`) that
   the server time-stamps; the first heartbeat marks play start.
-- FR-102 Screenshots and recordings MUST be uploaded through `mobile-session-upload`, which accepts each
+- FR-102 Screenshots and recordings MUST be uploaded through `mobile-session/upload` (recordings through a signed upload URL from `mobile-session/recording-url`), which accepts each
   index once and only inside the session's server-time window.
 - FR-103 The score MUST be read by the server from the stored final screenshot (copy of the website's n8n
   score reader, called with a secret). The app MUST NOT call the score reader or send a score.
 - FR-104 The verdict MUST be computed by the server from stored evidence, with per-rule thresholds per
   platform and game, each rule in `off`, `shadow`, `flag` or `reject` mode.
-- FR-105 A session that is not submitted MUST be finalised by the server after its deadline plus grace.
+- FR-105 A session that is not submitted MUST be finalised by the server after its deadline plus grace
+  (`mobile-finalize`, every 5 minutes). A failed score read is retried up to 3 times, then the session is
+  closed without a score. A failed read is never stored as 0.
+- The API the app calls is in [bridge-contract.md](bridge-contract.md) section 9.
 
 ### Redesign and new screens (added 17 Dec 2026)
 Source of the look: the Stitch project "Retro Gaming Mobile App" (ID 4578619212479132248), saved as HTML in

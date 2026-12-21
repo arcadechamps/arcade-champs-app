@@ -96,10 +96,11 @@ Nothing has been run on a phone yet.
 - [x] T-70 Play page `play-page/` (EmulatorJS 4.2.3 pinned, contest lockdown, input and touch telemetry, frame samples, end-of-session pause, overlay key mapping, optional recording) and contract `docs/bridge-contract.md`. 27 tests in `bridge/playPage.test.ts` with fixture `bridge/fixtures/playPage.ts`. Note: tests were written alongside the code, not first. FR-090 to FR-097. Device check pending.
 - [ ] T-71 (device) Deploy `play-page/` to Cloudflare Pages; run practice sessions on the Lean and Mid phones; read `ac_hello` (WASM, captureStream, MediaRecorder) and the press counts. FR-090, FR-093, FR-094.
 - [x] T-72 `mobile` schema migration, migration runner with its own version table, and a guard that rejects SQL outside the `mobile` schema. Files only, not applied. `backend/db/`. FR-100 to FR-105 groundwork.
-- [ ] T-73 Edge Functions `mobile-session-start`, `-heartbeat`, `-upload`, `-submit`, `-finalize`. FR-100 to FR-105.
-- [ ] T-74 Score reader copy for mobile (n8n, secret header), called only by the server. FR-103.
+- [x] T-73 Edge Functions `mobile-session` (start, heartbeat, upload, recording-url, submit, status) and `mobile-finalize`, database functions (0002), 5-minute schedule (0003), rule engine and server score reading. Tests: SQL suite (`backend/db/tests`), 28 Deno tests including a full flow on a real Postgres (`backend/test-all.sh`). Not deployed. FR-100 to FR-105.
+- [ ] T-74 Score reader copy for mobile in n8n (same steps as the website's workflow, plus a check of the `x-mobile-secret` header), called only by the server. FR-103.
+- [ ] T-77 (needs Hamza's go-ahead) Deploy: buckets (`backend/supabase/scripts/create-buckets.ts`), migrations 0001 to 0003 (`backend/db/migrate.sh`), `MOBILE_*` secrets, the two functions. Website check before and after. backend/README.md.
 - [ ] T-75 (Danjuma) Shim and zod schemas for `ac_*` messages; base URL and allowlist for the play page; stop counting raw `touchstart` as inputs. bridge-contract section 7.
-- [ ] T-76 (Danjuma) Replace `createSessionRow`, `uploadScreenshotWithRetry`, `readScore`, `finishSessionRow` with the `mobile-session-*` functions once T-73 lands. FR-100 to FR-103.
+- [ ] T-76 (Danjuma) Replace `createSessionRow`, `uploadScreenshotWithRetry`, `readScore`, `finishSessionRow` with the `mobile-session` API (bridge-contract section 9). Note: `session/scoreReader.ts` turns a failed read into 0; the website and the server now use null. FR-100 to FR-103.
 
 ## Dependencies between open tasks
 

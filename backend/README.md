@@ -45,14 +45,56 @@ Local check before applying anywhere (Postgres 15 or newer):
 DATABASE_URL=postgresql://postgres@localhost:5432/postgres backend/db/migrate.sh
 ```
 
-## Applying to the shared project
+## Edge Functions
 
-Only after Hamza's go-ahead for that specific migration. Steps:
+`supabase/functions/` (Deno). Only mobile functions live here; `supabase/config.toml` lists only them.
 
-1. `npm test` (guard tests) and a local run of `migrate.sh` pass.
-2. Note the website check: open the website, play a free game, open the admin sessions page.
-3. Run `migrate.sh` against the project.
-4. Repeat the website check.
+| Function | What it does | Auth |
+|---|---|---|
+| `mobile-session` | start, heartbeat, upload, recording-url, submit, status (API: `docs/bridge-contract.md` section 9) | player token (verify_jwt on) |
+| `mobile-finalize` | finishes sessions whose time is over; called by the `mobile_finalize` cron job every 5 minutes | none needed: it only does work that is already due |
+
+Code: `_shared/handler.ts` (requests), `_shared/finalize.ts` (score read + verdict), `_shared/rules.ts` (rule
+engine, pure), `_shared/telemetry.ts` (heartbeat validation, pure), `_shared/score.ts` (n8n call and
+normalisation), `_shared/deps.ts` (real database, storage and auth). The database does every timing and
+ownership check (`db/migrations/0002_session_functions.sql`), on the server clock, inside one transaction.
+
+Data never goes to website tables. Files go to three private buckets: `mobile-screenshots`,
+`mobile-telemetry` (gzip heartbeats, about 1 MB per 10-minute session), `mobile-recordings`.
+
+Secrets (set one at a time with `supabase secrets set NAME=value --project-ref vppcnlzbpovswfjbdmpm`; the
+project's secrets are shared with the website, so only names starting with `MOBILE_`):
+
+| Secret | Value |
+|---|---|
+| `MOBILE_SCORE_READER_URL` | webhook URL of the mobile copy of the n8n score workflow (T-74) |
+| `MOBILE_SCORE_READER_SECRET` | random string; the n8n copy refuses calls without it in `x-mobile-secret` |
+| `MOBILE_DB_URL` | optional: transaction pooler connection string (port 6543); default is `SUPABASE_DB_URL` |
+| `MOBILE_TEST_SESSION_SECONDS` | optional, default 600 |
+| `MOBILE_CONTESTS_ENABLED` | leave unset until William approves mobile in real contests |
+| `MOBILE_READ_SHOT2` | optional `true`: also read screenshot 2 for the score plausibility rule (doubles n8n calls) |
+
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are provided by Supabase.
+
+## Tests
+
+`backend/test-all.sh` runs the guard, the Deno type check, the SQL tests and the function tests (including a
+full session flow against a real local Postgres). Database parts need `TEST_DATABASE_URL` pointing at a local
+Postgres 15+; the scripts refuse a Supabase URL.
+
+## Deploying (only with Hamza's go-ahead, step by step)
+
+1. `backend/test-all.sh` passes.
+2. Website check: open the website, play a free game, open the admin sessions page. Note what you see.
+3. Buckets: `deno run --allow-env --allow-net supabase/scripts/create-buckets.ts --dry-run`, then without `--dry-run`.
+4. Database: `DATABASE_URL=... db/migrate.sh --status`, then `db/migrate.sh`. 0003 schedules the
+   `mobile_finalize` job, so deploy `mobile-finalize` right after (the job's calls fail harmlessly until then).
+5. n8n: duplicate the score workflow for mobile (T-74), add the header check, copy its webhook URL.
+6. Secrets: the `MOBILE_*` ones above.
+7. Functions, by name, from `backend/`:
+   `supabase functions deploy mobile-session --project-ref vppcnlzbpovswfjbdmpm`
+   `supabase functions deploy mobile-finalize --project-ref vppcnlzbpovswfjbdmpm`
+8. Repeat the website check from step 2. Then one test session from the app.
 
 ## Play page
 

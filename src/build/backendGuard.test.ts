@@ -61,6 +61,10 @@ describe('migration guard: refused outside mobile', () => {
     bad("create function mobile.f() returns void language plpgsql as $$ begin update public.game_sessions set score = 0; end $$;");
   });
 
+  it('does not mistake row locks or upserts in a body for writes elsewhere', () => {
+    ok("create function mobile.f() returns void language plpgsql as $$ begin perform 1 from mobile.sessions for update skip locked; perform 1 from mobile.sessions for no key update; insert into mobile.rules (code) values ('X') on conflict (code) do update set mode = 'off'; end $$;");
+  });
+
   it('refuses dynamic SQL in a body, which cannot be checked', () => {
     bad("create function mobile.f() returns void language plpgsql as $fn$ begin execute 'drop table public.games'; end $fn$;");
   });

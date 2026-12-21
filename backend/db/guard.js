@@ -124,7 +124,7 @@ function checkBody(body, depth) {
   const t = tokenize(body);
   const code = t.code.toLowerCase().replace(/\s+/g, ' ');
   const errors = [];
-  const write = new RegExp('\\b(insert\\s+into|update(?:\\s+only)?|delete\\s+from(?:\\s+only)?|truncate(?:\\s+table)?(?:\\s+only)?|alter\\s+table(?:\\s+if\\s+exists)?(?:\\s+only)?|drop\\s+(?:table|function|view|type|trigger|policy|index|schema)(?:\\s+if\\s+exists)?|create(?:\\s+or\\s+replace)?\\s+(?:table|function|view|type|policy|index))\\s+' + NAME, 'g');
+  const write = new RegExp('\\b(insert\\s+into|(?<!for\\s)(?<!key\\s)(?<!do\\s)update(?:\\s+only)?|delete\\s+from(?:\\s+only)?|truncate(?:\\s+table)?(?:\\s+only)?|alter\\s+table(?:\\s+if\\s+exists)?(?:\\s+only)?|drop\\s+(?:table|function|view|type|trigger|policy|index|schema)(?:\\s+if\\s+exists)?|create(?:\\s+or\\s+replace)?\\s+(?:table|function|view|type|policy|index))\\s+' + NAME, 'g');
   let m;
   while ((m = write.exec(code))) {
     const target = m[2];

@@ -16,7 +16,8 @@ alter table mobile.schema_version enable row level security;
 revoke all on mobile.schema_version from public;
 
 -- md5 over the catalog definition of every schema except mobile and the system ones: tables, columns, row level
--- security, privileges, policies, triggers, functions, enum labels, default privileges and other cron jobs.
+-- security, privileges, policies, triggers, functions, enum labels and default privileges. Rows are not compared:
+-- cron jobs are rows in cron.job, which is why the guard only lets migrations schedule jobs named mobile_*.
 create or replace function mobile.outside_fingerprint() returns text
 language sql
 stable

@@ -66,6 +66,7 @@ create table mobile.sessions (
   score_source         text check (score_source in ('reader', 'admin')),
   score_raw            text check (length(score_raw) <= 2000),
   verdict              mobile.verdict,
+  eligible             boolean,                             -- false when a reject-mode rule failed (no score counts)
   verdict_reasons      text[] not null default '{}',
   rule_results         jsonb not null default '{}'::jsonb,
   integrity            jsonb not null default '{}'::jsonb,
@@ -75,6 +76,8 @@ create table mobile.sessions (
   reviewed_at          timestamptz,
   review_note          text check (length(review_note) <= 2000),
   published_session_id text,                                -- public.game_sessions.session_id once published (Phase E)
+  finalize_claimed_at  timestamptz,                         -- set while a finalizer works on the row
+  finalize_attempts    smallint not null default 0,
   constraint sessions_contest_mode check ((mode = 'contest') = (contest_id is not null)),
   constraint sessions_deadline_after_start check (deadline_at is null or play_started_at is null or deadline_at > play_started_at),
   constraint sessions_score_source check ((score is null) = (score_source is null)),
@@ -173,9 +176,9 @@ insert into mobile.page_versions (version, status) values ('play-1.0.0', 'retire
 -- Thresholds start from the website engine's defaults (useAntiCheat.ts DEFAULT_CONFIG) and are tuned per
 -- platform from shadow data (plan Phase C). Only server-side facts start above shadow.
 insert into mobile.rules (code, threshold, mode, notes) values
-  ('SESSION_TIMING',            '{"loadAllowanceSeconds": 60, "graceSeconds": 30}', 'off',    'Timing constants used by the functions, not a check.'),
+  ('SESSION_TIMING',            '{"loadAllowanceSeconds": 60, "graceSeconds": 30, "uploadGraceSeconds": 90, "finalShotEarlySeconds": 20, "minHeartbeatGapMs": 2000, "maxHeartbeats": 400}', 'off', 'Timing constants used by the functions, not a check.'),
   ('NO_SESSION',                '{}',                                                'reject', 'Request without a valid session and nonce.'),
-  ('LATE_OR_MISSING_FINAL_SHOT','{"graceSeconds": 30}',                              'reject', 'Screenshot 3 missing or outside the server window: no score.'),
+  ('LATE_OR_MISSING_FINAL_SHOT','{}',                                                                              'reject', 'Screenshot 3 missing or outside the server window: no score.'),
   ('PLAY_OVER_DEADLINE',        '{"graceSeconds": 30}',                              'flag',   'Input or heartbeats after the deadline plus grace.'),
   ('MIN_INPUTS',                '{"min": 10}',                                       'shadow', 'Press count below the minimum (web default 10).'),
   ('MAX_APS',                   '{"max": 30, "windowMs": 1000}',                     'shadow', 'Presses per second (web default 30). Touch values to be tuned.'),

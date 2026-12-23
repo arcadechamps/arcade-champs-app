@@ -218,6 +218,47 @@ Each requirement is testable. "App" means the mobile app. "Page" means the web p
   metrics-off run (T-45) and the Stage 2 trial (T-34) are blocked.)
   `[NEEDS CLARIFICATION: Q12, how a tester selects Stage 2 and turns sampling off without the player screen: build flag, environment value or a hidden tester screen]`
 
+### Play page and anti-cheat (added 21 Dec 2026 by Hamza; pending Danjuma review)
+Owner: Hamza. Contract: [bridge-contract.md](bridge-contract.md). Background: the website (including
+`public/game-frame.html`) is not changed for the app, so the app loads its own play page. The app's existing
+frame mode keeps working; only the base URL changes (bridge-contract section 7).
+- FR-090 The app MUST be able to load the game from `play-page/` (hosted on our own origin), which posts the
+  same `emulator_game_start` and `emulator_screenshot` messages as the website frame and accepts the same
+  `CAPTURE_SCREENSHOT` and `END_SESSION_PAUSE` commands.
+- FR-091 The play page MUST pin EmulatorJS to one version (4.2.3 today) and MUST NOT load analytics or any
+  third-party script other than that pinned EmulatorJS build.
+- FR-092 In contest mode (the default) the play page MUST block save and load state, cheats, fast forward,
+  slow motion and rewind, whether they come from input, menus or direct calls, MUST ignore settings saved in
+  earlier sessions, and MUST report each blocked attempt or reset.
+- FR-093 The play page MUST count each button press once (press edge) at EmulatorJS's single input path, for
+  touch, keyboard, gamepad and overlay alike, with its source. This answers Q5 (counting lives in the page).
+- FR-094 The play page MUST report touch events (position, size, force, trusted flag), emulator frame counts
+  against animation-frame ticks, and its capabilities, within the size and rate limits of the contract.
+- FR-095 After `END_SESSION_PAUSE` the play page MUST pause the emulator and drop every later input,
+  including overlay input, then return screenshot 3 after the same 2 s settle as the website.
+- FR-096 Overlay key events (Stage 2) MUST reach the game through EmulatorJS's control table, and be marked
+  as overlay input.
+- FR-097 `vgamepad=0` MUST hide EmulatorJS's own touch gamepad (dependency D8, now met by the play page).
+
+### Server-owned sessions (added 21 Dec 2026 by Hamza; built, not deployed)
+Detail: Hamza's anti-cheat plan (Claude project doc `05-anticheat-master-plan.md`, version 2). All mobile data
+lives in a separate `mobile` database schema; nothing is written to the website's tables until William
+approves mobile in real contests.
+- FR-100 A scored session MUST be started by the server (`mobile-session/start`), which sets the session id,
+  a one-time nonce and the deadline from the server clock. The app MUST NOT insert or update `game_sessions`.
+- FR-101 Telemetry from the play page MUST reach the server in heartbeats (`mobile-session/heartbeat`) that
+  the server time-stamps; the first heartbeat marks play start.
+- FR-102 Screenshots and recordings MUST be uploaded through `mobile-session/upload` (recordings through a signed upload URL from `mobile-session/recording-url`), which accepts each
+  index once and only inside the session's server-time window.
+- FR-103 The score MUST be read by the server from the stored final screenshot (copy of the website's n8n
+  score reader, called with a secret). The app MUST NOT call the score reader or send a score.
+- FR-104 The verdict MUST be computed by the server from stored evidence, with per-rule thresholds per
+  platform and game, each rule in `off`, `shadow`, `flag` or `reject` mode.
+- FR-105 A session that is not submitted MUST be finalised by the server after its deadline plus grace
+  (`mobile-finalize`, every 5 minutes). A failed score read is retried up to 3 times, then the session is
+  closed without a score. A failed read is never stored as 0.
+- The API the app calls is in [bridge-contract.md](bridge-contract.md) section 9.
+
 ### Redesign and new screens (added 17 Dec 2026)
 Source of the look: the Stitch project "Retro Gaming Mobile App" (ID 4578619212479132248), saved as HTML in
 `docs/design/`. The HTML is a visual reference only. It is never copied into the app as a web page.
@@ -341,7 +382,7 @@ from its public CDN; the Supabase anon key is publishable by design.
 |---|---|---|---|
 | Q1 | Which four games are tested? The website has 12 (9 arcade, 1 NES, 1 Mega Drive, 1 PS1, plus the custom pinball). Proposal, one per system and the hardest case of each: `tetris` (NES), `ultimate-mk-3` (Mega Drive), `outrun` (arcade, strictest input and focus limits), `metal-slug` (arcade, needs Neo Geo BIOS, heaviest 2D). Optional stress test: `metal-slug-x` (PS1 core, heaviest of all, needs a fourth control layout). | William | Test week, not the build |
 | Q2 | Android only, or Android and iOS, for the go or no-go? Plan assumes Android first, iOS if D6 is ready. | William | iOS build and test |
-| Q5 | Where does touch-to-input counting live: the page, or the injected shim? (FR-041) | Hamza | FR-041, hosted-mode anti-cheat test |
+| Q5 | Where does touch-to-input counting live: the page, or the injected shim? (FR-041) | Hamza | FR-041, hosted-mode anti-cheat test. **Answered 21 Dec 2026 (Hamza): in the page, at EmulatorJS `simulateInput` (FR-093).** |
 | Q6 | How is iPhone thermal state read without a Mac? Options: Mac with Xcode Instruments, or a small native module (needs ADR). | Danjuma | PM-4 on iPhone |
 | Q7 | Sign-off of section 7 numbers. | William | Test week |
 | Q9 | Contests and Live Leaderboard in Phase 1: visual only with the entry action disabled (recommended), or left out until Phase 2? (FR-074, FR-075) | Danjuma | Build of FR-074, FR-075. **Answered 18 Dec 2026: visual only, both tabs added.** |

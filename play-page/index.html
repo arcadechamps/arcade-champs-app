@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    Arcade Champs mobile play page (owner: Hamza). Replaces the website's game-frame.html for the app.
+    Query: rom (https URL), core, title, fileName, bios (https), platform (android|ios), mode (contest default | free),
+    vgamepad (0 hides EmulatorJS's touch gamepad), rec (1 records gameplay in the page).
+    Message contract: docs/bridge-contract.md. No analytics or third-party scripts besides EmulatorJS (pinned).
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arcade Champs</title>
+  <style>
+    :root { --ejs-primary: #563DE4; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0a; color: #fff; font-family: system-ui, sans-serif; }
+    #game { width: 100%; height: 100%; }
+    .ejs_start_button { background-color: var(--ejs-primary) !important; }
+    .msg { display: flex; justify-content: center; align-items: center; height: 100%; color: var(--ejs-primary); font-weight: bold; text-align: center; padding: 2rem; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <script>
+    // Same fix the website frame uses: keep WebGL pixels so canvas.toDataURL() is not blank.
+    (function () {
+      var orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+          attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
+        }
+        return orig.call(this, type, attrs);
+      };
+    })();
+  </script>
+  <script src="play.js?v=play-1.0.1"></script>
+  <script>window.ArcadePlay.boot(window, document);</script>
+</body>
+</html>

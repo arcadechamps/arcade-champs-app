@@ -1,0 +1,12 @@
+# Supabase CLI config for the MOBILE functions only. Owner: Hamza.
+# Deploy one function at a time, by name, from backend/:  supabase functions deploy mobile-session --project-ref vppcnlzbpovswfjbdmpm
+# Never run `supabase db push`, `db reset --linked` or an unnamed `functions deploy` from here (backend/README.md).
+project_id = "vppcnlzbpovswfjbdmpm"
+
+[functions.mobile-session]
+verify_jwt = true
+import_map = "./functions/mobile-session/deno.json"
+
+[functions.mobile-finalize]
+verify_jwt = false
+import_map = "./functions/mobile-finalize/deno.json"

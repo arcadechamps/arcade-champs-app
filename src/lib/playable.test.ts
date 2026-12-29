@@ -13,7 +13,11 @@ describe('unplayableReason (FR-005)', () => {
     expect(unplayableReason({ core: 'snes9x', rom_path: '   ' })).toBe('No ROM file uploaded');
   });
 
-  it('flags the custom core even when a rom path exists', () => {
+  it('plays our own web games, which use the custom core (FR-112)', () => {
+    expect(unplayableReason({ core: 'custom', rom_path: 'pinball-by-arcade-champs-v1/index.html' })).toBeNull();
+  });
+
+  it('flags any other custom game even when a rom path exists', () => {
     expect(unplayableReason({ core: 'custom', rom_path: 'SpaceCadet/x.htm' })).toBe('Custom (non-emulator) game');
   });
 });

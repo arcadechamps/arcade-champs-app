@@ -1,4 +1,4 @@
-// Implements: FR-010 to FR-018, FR-021, FR-024, FR-030 to FR-034, FR-054, FR-055 (screen composition).
+// Implements: FR-010 to FR-018, FR-021, FR-024, FR-030 to FR-034, FR-054, FR-055, FR-112 (screen composition).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -8,6 +8,7 @@ import { ControlsOverlay } from '@/controls/ControlsOverlay';
 import { resolveKeymap, systemForCore, type ButtonId } from '@/controls/keymap';
 import { getCachedGame } from '@/lib/catalogStore';
 import { fetchGame, type Game } from '@/lib/games';
+import { ownGameFor } from '@/lib/ownGames';
 import { unplayableReason } from '@/lib/playable';
 import { shareLog } from '@/metrics/saveLog';
 import { SummaryCard } from '@/play/SummaryCard';
@@ -19,11 +20,13 @@ import { colors } from '@/ui/theme';
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export default function PlayScreen() {
-  useDeviceLock(); // FR-010, FR-011: landscape and awake while mounted; skipped on web
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [game, setGame] = useState<Game | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const webRef = useRef<ComponentRef<typeof WebView>>(null);
+  const own = game ? ownGameFor(game) : null;
+  // FR-010, FR-011, FR-112: awake while mounted, turned once the game is known; skipped on web
+  useDeviceLock(game ? (own?.orientation ?? 'landscape') : null);
   const play = usePlaySession(game, null, webRef);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -109,7 +112,17 @@ export default function PlayScreen() {
   }
 
   return (
-    <View style={styles.play}>
+    <View style={[styles.play, own ? { paddingBottom: insets.bottom } : null]}>
+      {own ? (
+        // FR-112: our games draw their own score and pause button along the top edge, so Exit gets its own row.
+        <View style={[styles.header, { paddingTop: insets.top }]}>
+          <Button title="Exit" kind="ghost" onPress={confirmExit} style={styles.headerExit} />
+          <Text style={styles.hud}>
+            {mmss(play.remaining)}
+            {play.ending ? '  ending…' : ''}
+          </Text>
+        </View>
+      ) : null}
       {play.url ? (
         <WebView
           key={play.runKey}
@@ -155,16 +168,20 @@ export default function PlayScreen() {
         />
       ) : null}
 
-      <View style={[styles.bar, { top: insets.top + 4, left: insets.left + 8 }]} pointerEvents="box-none">
-        <Button title="Exit" kind="ghost" onPress={confirmExit} style={styles.exit} />
-      </View>
-      <View style={[styles.chip, { top: insets.top + 6, right: insets.right + 8 }]} pointerEvents="none">
-        <Text style={styles.hud}>
-          {mmss(play.remaining)}
-          {play.liveFps != null ? `  ${play.liveFps.toFixed(0)} fps` : ''}
-          {play.ending ? '  ending…' : ''}
-        </Text>
-      </View>
+      {own ? null : (
+        <>
+          <View style={[styles.bar, { top: insets.top + 4, left: insets.left + 8 }]} pointerEvents="box-none">
+            <Button title="Exit" kind="ghost" onPress={confirmExit} style={styles.exit} />
+          </View>
+          <View style={[styles.chip, { top: insets.top + 6, right: insets.right + 8 }]} pointerEvents="none">
+            <Text style={styles.hud}>
+              {mmss(play.remaining)}
+              {play.liveFps != null ? `  ${play.liveFps.toFixed(0)} fps` : ''}
+              {play.ending ? '  ending…' : ''}
+            </Text>
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -184,6 +201,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 20 },
   err: { color: colors.text, textAlign: 'center', fontSize: 15 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, backgroundColor: '#070c1a' },
+  headerExit: { minHeight: 44, paddingHorizontal: 12 },
   bar: { position: 'absolute' },
   exit: { minHeight: 36, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.45)' },
   chip: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },

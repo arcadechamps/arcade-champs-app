@@ -48,8 +48,13 @@ describe('buildFrameUrl', () => {
     expect(new URL(buildFrameUrl(cfg, game())).searchParams.has('vgamepad')).toBe(false);
   });
 
-  it('refuses the custom (non-emulator) core and games without a rom', () => {
-    expect(() => buildFrameUrl(cfg, game({ core: 'custom' }))).toThrow(/custom/i);
+  it('opens our own web games directly on the play site (FR-112)', () => {
+    const own = game({ core: 'custom', rom_path: 'pinball-by-arcade-champs-v1/index.html' });
+    expect(buildFrameUrl(cfg, own)).toBe('https://play.example.com/pinball-by-arcade-champs-v1/index.html');
+  });
+
+  it('refuses any other custom game and games without a rom', () => {
+    expect(() => buildFrameUrl(cfg, game({ core: 'custom', rom_path: 'SpaceCadet/x.htm' }))).toThrow(/custom/i);
     expect(() => buildFrameUrl(cfg, game({ rom_path: null }))).toThrow(/rom/i);
   });
 });

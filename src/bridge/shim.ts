@@ -5,6 +5,8 @@ import { safeJson } from './commands';
 export interface ShimOptions {
   mode: 'frame' | 'hosted';
   metrics: boolean;
+  /** FR-112: the page is one of our own web games, not the emulator frame. */
+  ownGame?: boolean;
 }
 
 // The body below is plain ES2017 that runs inside the WebView. It is a template string on purpose:
@@ -32,7 +34,21 @@ const BODY = `
   }
 
   function coreFromUrl() {
+    if (cfg.ownGame) return 'custom';
     try { return new URLSearchParams(window.location.search).get('core') || 'unknown'; } catch (e) { return 'unknown'; }
+  }
+
+  /* ---- FR-112: our own games only talk to a parent page of the same site. In the app they are the top page,
+     so this stands in for the website's player: what the game posts comes back to this window. ---- */
+  var sitePage = null;
+  if (cfg.ownGame) {
+    sitePage = {
+      location: window.location,
+      postMessage: function (data) { window.postMessage(data, window.location.origin); }
+    };
+    try {
+      Object.defineProperty(window, 'parent', { configurable: true, get: function () { return sitePage; }, set: function () {} });
+    } catch (e) {}
   }
 
   /* ---- frame mode: translate the website frame's legacy messages ---- */
@@ -51,7 +67,8 @@ const BODY = `
       } else if (d.type === 'emulator_screenshot') {
         send('screenshot:captured', { index: d.index === 1 || d.index === 2 ? d.index : 3, dataUrl: String(d.data || '') });
       } else if (d.type === 'keyboard-event') {
-        counts.key++;
+        // Our games report a tap as a key named Touch; touchstart below already counts it.
+        if (d.key !== 'Touch') counts.key++;
       } else if (d.type === 'gamepad-event') {
         counts.gamepad++;
       }
@@ -124,7 +141,9 @@ const BODY = `
 
   /* ---- commands from the app ---- */
   function frameCommand(data) {
-    window.dispatchEvent(new MessageEvent('message', { data: data }));
+    var ev = new MessageEvent('message', { data: data, origin: window.location.origin });
+    if (sitePage) Object.defineProperty(ev, 'source', { value: sitePage });
+    window.dispatchEvent(ev);
   }
 
   function receive(msg) {
@@ -173,5 +192,5 @@ true;
 `;
 
 export function buildShim(options: ShimOptions): string {
-  return BODY.replace('__CFG__', safeJson({ mode: options.mode, metrics: options.metrics }));
+  return BODY.replace('__CFG__', safeJson({ mode: options.mode, metrics: options.metrics, ownGame: !!options.ownGame }));
 }

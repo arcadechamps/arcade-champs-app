@@ -1,4 +1,5 @@
-// Implements: FR-014. Mirrors how the website's GamePlayer builds the frame url (plan 2, finding 1).
+// Implements: FR-014, FR-112. Mirrors how the website's GamePlayer builds the frame url (plan 2, finding 1).
+import { ownGameFor } from '@/lib/ownGames';
 
 export interface UrlConfig {
   playBaseUrl: string;
@@ -21,6 +22,8 @@ export interface FrameOptions {
 }
 
 export function buildFrameUrl(cfg: UrlConfig, game: GameUrlInput, opts: FrameOptions = {}): string {
+  // FR-112: our own web games are whole pages on the play site; the website opens them the same way.
+  if (ownGameFor(game)) return `${cfg.playBaseUrl}/${game.rom_path}`;
   if (game.core === 'custom') throw new Error('The custom (non-emulator) core is not supported in the frame player');
   if (!game.rom_path) throw new Error(`Game ${game.slug} has no rom path`);
 

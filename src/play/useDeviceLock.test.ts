@@ -14,7 +14,7 @@ jest.mock('expo-keep-awake', () => ({
 jest.mock('expo-screen-orientation', () => ({
   lockAsync: jest.fn(),
   unlockAsync: jest.fn(),
-  OrientationLock: { LANDSCAPE: 'LANDSCAPE' },
+  OrientationLock: { LANDSCAPE: 'LANDSCAPE', PORTRAIT_UP: 'PORTRAIT_UP' },
 }));
 
 const activate = KeepAwake.activateKeepAwakeAsync as jest.Mock;
@@ -42,6 +42,20 @@ describe('useDeviceLock on a phone', () => {
     await flush();
     expect(activate).toHaveBeenCalledTimes(1);
     expect(lock).toHaveBeenCalledWith('LANDSCAPE');
+  });
+
+  it('locks upright for a game made for it (FR-112)', async () => {
+    await renderHook(() => useDeviceLock('portrait'));
+    await flush();
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(lock).toHaveBeenCalledWith('PORTRAIT_UP');
+  });
+
+  it('waits for the game before it turns the phone, but stays awake', async () => {
+    await renderHook(() => useDeviceLock(null));
+    await flush();
+    expect(lock).not.toHaveBeenCalled();
+    expect(activate).toHaveBeenCalledTimes(1);
   });
 
   it('releases the wake lock and restores orientation on exit (FR-010, FR-011)', async () => {

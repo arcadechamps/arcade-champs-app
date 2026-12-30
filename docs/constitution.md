@@ -98,7 +98,7 @@ A score earned on a phone must be earned under the same rules as a score earned 
 2. Dependencies are installed with `npx expo install` so versions match the SDK. Each new dependency
    needs a one-line justification in the plan.
 3. The SDK version, lockfile and tested device and OS versions are recorded in every release's notes.
-4. Store binaries are built only by EAS Build and uploaded only by EAS Submit (ADR-011), so signing stays
+4. Store binaries are built only by EAS Build and uploaded only by EAS Submit (ADR-017), so signing stays
    consistent and any permitted teammate can repeat a release.
 
 ## Article IX. Spec-driven development

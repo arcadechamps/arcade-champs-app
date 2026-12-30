@@ -30,7 +30,7 @@ Dependencies added for launch (constitution Art. VIII.2, one-line justification 
 |---|---|---|
 | `expo-secure-store` | Hardware-backed storage for the auth session, via a chunked adapter (Supabase sessions exceed its size limit) | FR-106 |
 | `expo-updates` | Over-the-air JavaScript fixes and rollback | FR-411 |
-| `expo-application` | Read the store version and build number for the profile screen and the minimum-version check | FR-105, FR-412 |
+| `expo-application` | Read the store version and build number for the profile screen and the minimum-version check | FR-117, FR-412 |
 | `expo-network` (or `@react-native-community/netinfo` if `expo-network` lacks events) | Offline detection on the play screen | FR-107 |
 | Crash reporting SDK (Sentry via `@sentry/react-native`, if Q17 agrees) | Crash and error reports with an Expo config plugin | FR-108 |
 | Analytics SDK (chosen under Q17) | Funnel events without personal data | FR-109 |
@@ -113,7 +113,7 @@ first, covers this (FR-003, FR-413). `.env.example` gains `EXPO_PUBLIC_APP_ENV`.
 Every value is publishable. No service-role key, signing key or store credential is ever committed or placed in
 an `EXPO_PUBLIC_*` variable (constitution Art. VII).
 
-### 3.3 Accounts (FR-101 to FR-106)
+### 3.3 Accounts (FR-106 and FR-113 to FR-117)
 
 - Reuse the existing `AuthProvider` and Supabase client. Add sign-up, password reset and delete-account calls.
 - Sign-up uses the website's human check in the WebView (FR-060) because the backend expects it. If Hamza adds
@@ -125,7 +125,7 @@ an `EXPO_PUBLIC_*` variable (constitution Art. VII).
   Confirmation dialog states what is deleted. Until D10 exists, the Profile button is not shown in store builds.
 - Profile screen `src/app/profile.tsx`: display name, sign-out, delete account, version, Terms, Privacy Policy,
   "Share diagnostic log" (FR-054).
-- No third-party social sign-in in R1, so Apple's extra sign-in rule does not apply (FR-104).
+- No third-party social sign-in in R1, so Apple's extra sign-in rule does not apply (FR-116).
 
 ### 3.4 Store readiness (FR-401 to FR-416)
 
@@ -214,7 +214,33 @@ submitted. Production iOS builds are archives for App Store Connect.
 A tiny public endpoint or table row (Hamza) returns `{ minVersion, storeUrl }`. The app checks on launch and
 shows a blocking update screen when its version is lower. The check fails open (no network never blocks play).
 
-### 3.6 Observability (FR-108, FR-109)
+### 3.6 Play page (FR-090 to FR-097, added 21 Dec 2026, owner Hamza)
+
+`play-page/index.html` + `play-page/play.js`, deployed as a static site (Cloudflare Pages) on our own origin.
+It reproduces the website frame's message contract and adds contest lockdown and telemetry. Details and every
+message: [bridge-contract.md](bridge-contract.md). Facts it relies on, checked in EmulatorJS 4.2.3 source:
+`GameManager.simulateInput` is the one input path; indexes 24 to 29 are the state and speed hotkeys; the
+context menu calls `quickSave`/`quickLoad` directly; the keyboard listener sits on the emulator's parent
+element; `EJS_disableLocalStorage` stops saved settings and cheats from loading.
+
+### 3.7 Server-owned sessions (FR-100 to FR-105, planned, owner Hamza)
+
+Edge Functions named `mobile-*` and a separate `mobile` schema in the shared Supabase project, with its own
+migration runner (`backend/db/`). Website objects are read only. See `backend/README.md` for the safety rules.
+
+### ADR-010. Our own play page, website untouched (21 Dec 2026, Hamza; pending Danjuma review)
+Decision: the app loads `play-page/` instead of the website's `game-frame.html`. Consequence: the website is
+never edited for the app, EmulatorJS is pinned, and the lockdown lives where the game runs. The app changes
+only its base URL; `/game-frame.html` is served by the play page host too.
+
+### ADR-011. Proposal: drop hosted mode (21 Dec 2026, Hamza; needs Danjuma's decision)
+Hosted mode (`/m/play/:slug`, dependency D3) would need a new website route and token injection into the
+website's storage. With FR-100 to FR-105 the server owns the session, score and verdict, so frame mode on the
+play page gives the same fairness. Proposal: remove hosted mode and D3. Constitution Art. I.1 ("the app never
+re-implements the engine") would need an amendment PR: the server re-implements the website engine's rules,
+checked against the WASM with shared test vectors.
+
+### 3.8 Observability (FR-108, FR-109)
 - Crash and error reporting initialised at app start, tagged with app version, build number, device model, OS.
   Source maps uploaded from the EAS build. Breadcrumbs exclude URLs with tokens and any user text.
 - Analytics events: `app_open`, `game_opened`, `session_started`, `session_completed`, `session_abandoned`,
@@ -223,7 +249,7 @@ shows a blocking update screen when its version is lower. The check fails open (
 - A small wrapper `src/release/reporting.ts` isolates the tool so it can be swapped or switched off, and tests
   prove no personal field reaches it.
 
-### 3.7 Contests and money (R2 and R3, not built in R1)
+### 3.9 Contests and money (R2 and R3, not built in R1)
 Planned only after the open questions are answered. The shape, for planning purposes only:
 - R2: hosted mode with D3, contest list and entry from website data, rankings with live data, anti-cheat verdict
   shown. Needs Q5, Q13, Q16, D1, D3, D4.
@@ -275,10 +301,10 @@ arcade-champs-app/
 - ADR-005 (closed). Auth storage moves from AsyncStorage to a chunked SecureStore adapter (FR-106).
 
 ### New
-- ADR-010. Release stages R0 to R3. Context: stores approve a simple free app faster, and money brings legal
+- ADR-016. Release stages R0 to R3. Context: stores approve a simple free app faster, and money brings legal
   and policy risk. Decision: ship free play and accounts first; contests and money come as later updates of the
   same listing. Consequence: R1 code has no contest or payment path a player can reach.
-- ADR-011. EAS Build and EAS Submit are the only way store binaries are made. Context: the dev machine is
+- ADR-017. EAS Build and EAS Submit are the only way store binaries are made. Context: the dev machine is
   Windows and iOS cannot build locally; one pipeline keeps signing consistent. Consequence: store accounts and
   credentials are held in EAS; a local Android build stays a development tool only.
 - ADR-012. Remote app version source with auto-increment. Context: stores reject reused version codes and build
@@ -294,7 +320,7 @@ arcade-champs-app/
 | # | Gate | Result |
 |---|---|---|
 | 1 | Anti-cheat, focus, input, screenshot parity | Pass: R1 has no scored play; R2 is gated on PR-5 |
-| 2 | Release stages respected, no wallet or contest code reachable in R1 | Pass by ADR-010 and FR-074 |
+| 2 | Release stages respected, no wallet or contest code reachable in R1 | Pass by ADR-016 and FR-074 |
 | 3 | Quality bars have method, tool, sample and aggregation | Pass (spec section 7) |
 | 4 | Emulator and anti-cheat owned by the web page | Pass |
 | 5 | Tests first for pure logic, device checks listed | Pass; each new task names its test |
@@ -327,7 +353,7 @@ Before any build for a store: `npm run typecheck`, `npx expo lint`, `npm test`, 
 | R3 | Synthetic overlay input bypasses trusted-event checks | Fairness defect in R2 | FR-042; Stage 1 stays default |
 | R4 | Touch input invisible to anti-cheat | False flags in R2 | Q5 answered before R2 |
 | R5 | EmulatorJS loads from a public CDN | Load time varies, CDN outage breaks play | Record in PM-7; consider pinning or self-hosting (ADR when measured) |
-| R6 | Windows machine cannot build iOS | iOS depends on EAS | ADR-011; D6 and credentials early |
+| R6 | Windows machine cannot build iOS | iOS depends on EAS | ADR-017; D6 and credentials early |
 | R7 | **Store rejection**: web content in a wrapper, "retro games" rights, or missing account deletion | Launch delayed | Native navigation, controls and features beyond a website; account deletion built; legal check of game rights (Legal row, spec section 11); reviewer notes |
 | R8 | **Game rights**: store or rights holders object to emulated commercial games | Removal from stores | Owner's legal team confirms rights before R1b (outside this spec); games can be hidden by the web admin without an app release |
 | R9 | New personal Google Play accounts may need a closed test with a minimum tester count and duration before production | Launch delayed by days or weeks | Use a company account (Q19); start the closed test early with the team |

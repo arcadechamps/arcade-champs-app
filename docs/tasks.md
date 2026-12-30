@@ -81,11 +81,11 @@ each is in git.
 ### C. Accounts and profile
 - [ ] L-30 (test-first) Chunked secure-storage adapter (pure chunking and migration logic) and wiring into the
   Supabase client; one-time move of an old AsyncStorage session. `auth/secureStorage.ts`. FR-106, ADR-005.
-- [ ] L-31 Sign-up flow using the human check, with success and failure states. FR-101, FR-060.
-- [ ] L-32 Password reset by email. FR-102.
-- [ ] L-33 (blocked: Q14, D10) Delete-account call and confirmation dialog; sign-out and local clear. FR-103.
+- [ ] L-31 Sign-up flow using the human check, with success and failure states. FR-113, FR-060.
+- [ ] L-32 Password reset by email. FR-114.
+- [ ] L-33 (blocked: Q14, D10) Delete-account call and confirmation dialog; sign-out and local clear. FR-115.
 - [ ] L-34 Profile screen with display name, sign-out, delete account, version, Terms, Privacy Policy, share
-  diagnostic log; reachable from the dashboard and the bottom bar. Screen test first. FR-105, FR-054, NFR-009.
+  diagnostic log; reachable from the dashboard and the bottom bar. Screen test first. FR-117, FR-054, NFR-009.
 - [ ] L-35 Production play-end card: short result card in store builds; full summary stays in the log.
   FR-055, FR-054.
 
@@ -93,7 +93,7 @@ each is in git.
 - [ ] L-40 (test-first) Offline detection on the play screen with Retry and recovery. `FR-107`.
 - [ ] L-41 (blocked: Q17) Crash and error reporting through `release/reporting.ts`, with a test that proves no
   personal field is sent. FR-108, ADR-014.
-- [ ] L-42 (blocked: Q17) Analytics events from plan 3.6 through the same wrapper. FR-109.
+- [ ] L-42 (blocked: Q17) Analytics events from plan 3.8 through the same wrapper. FR-109.
 - [ ] L-43 (test-first, blocked: Hamza endpoint) Minimum-version check and update screen; fail open. FR-412.
 - [ ] L-44 (blocked: Q22) Install `expo-updates`, run `eas update:configure`, set runtime version policy and
   channels; test a preview update and a rollback. FR-411, ADR-013.
@@ -105,7 +105,7 @@ each is in git.
 - [ ] L-50 (blocked: Q20) Data inventory in `docs/store-listing.md`; answers for Google Data safety and Apple
   privacy. FR-404.
 - [ ] L-51 (blocked: Q20, D11) Privacy policy, terms and support pages live on the website; links in the app.
-  FR-403, FR-105.
+  FR-403, FR-117.
 - [ ] L-52 Content rating questionnaires drafted for both stores. FR-405.
 - [ ] L-53 (blocked: Q21) Listing copy, icon, feature graphic, screenshots per required size, support contact in
   `store/`. FR-406.
@@ -156,6 +156,17 @@ All blocked until their clarifications are answered and the markers are removed.
 - [ ] L-95 (blocked: Q15) Legal and store route for entry fees and prizes. FR-301, FR-302.
 
 ---
+
+## Phase 5. Play page, anti-cheat and backend (owner Hamza, added 21 Dec 2026)
+
+- [x] T-70 Play page `play-page/` (EmulatorJS 4.2.3 pinned, contest lockdown, input and touch telemetry, frame samples, end-of-session pause, overlay key mapping, optional recording) and contract `docs/bridge-contract.md`. 27 tests in `bridge/playPage.test.ts` with fixture `bridge/fixtures/playPage.ts`. Note: tests were written alongside the code, not first. FR-090 to FR-097. Device check pending.
+- [ ] T-71 (device) Deploy `play-page/` to Cloudflare Pages; run practice sessions on the Lean and Mid phones; read `ac_hello` (WASM, captureStream, MediaRecorder) and the press counts. FR-090, FR-093, FR-094.
+- [x] T-72 `mobile` schema migration, migration runner with its own version table, and a guard that rejects SQL outside the `mobile` schema. Files only, not applied. `backend/db/`. FR-100 to FR-105 groundwork.
+- [x] T-73 Edge Functions `mobile-session` (start, heartbeat, upload, recording-url, submit, status) and `mobile-finalize`, database functions (0002), 5-minute schedule (0003), rule engine and server score reading. Tests: SQL suite (`backend/db/tests`), 28 Deno tests including a full flow on a real Postgres (`backend/test-all.sh`). Not deployed. FR-100 to FR-105.
+- [ ] T-74 Score reader copy for mobile in n8n (same steps as the website's workflow, plus a check of the `x-mobile-secret` header), called only by the server. FR-103.
+- [ ] T-77 (needs Hamza's go-ahead) Deploy: buckets (`backend/supabase/scripts/create-buckets.ts`), migrations 0001 to 0003 (`backend/db/migrate.sh`), `MOBILE_*` secrets, the two functions. Website check before and after. backend/README.md.
+- [ ] T-75 (Danjuma) Shim and zod schemas for `ac_*` messages; base URL and allowlist for the play page; stop counting raw `touchstart` as inputs. bridge-contract section 7.
+- [ ] T-76 (Danjuma) Replace `createSessionRow`, `uploadScreenshotWithRetry`, `readScore`, `finishSessionRow` with the `mobile-session` API (bridge-contract section 9). Note: `session/scoreReader.ts` turns a failed read into 0; the website and the server now use null. FR-100 to FR-103.
 
 ## Dependencies between open work
 

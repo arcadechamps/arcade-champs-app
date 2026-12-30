@@ -1,0 +1,2 @@
+# Same path as the website frame, so the app only changes its base URL.
+/game-frame.html  /index.html  200

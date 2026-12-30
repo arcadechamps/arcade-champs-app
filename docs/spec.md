@@ -79,16 +79,16 @@ Status key: **Built** (in the repository and working on a device), **Partial**, 
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-001 | Browsing and practising need no account. Sign-in is required only to enter a contest (R2), and for features that belong to a profile (FR-101 to FR-106). | Built (sign-in screens exist, idle) |
+| FR-001 | Browsing and practising need no account. Sign-in is required only to enter a contest (R2), and for features that belong to a profile (FR-106 and FR-113 to FR-117). | Built (sign-in screens exist, idle) |
 | FR-002 | Sign-out clears the stored session on the device. | Built |
 | FR-003 | The app lists games where `is_active` is true, with title and platform. An optional slug list (`EXPO_PUBLIC_TEST_GAME_SLUGS`) narrows the list for internal builds only; production builds MUST ignore it. | Built, production rule New |
 | FR-004 | Practice is free and needs no account: no session row, no screenshot upload, no score. Contest entry requires a signed-in user (R2). Hosted mode requires sign-in. | Built |
 | FR-005 | A game with no ROM file, or a `custom` core game that is not one of our own (FR-112), is shown as not playable with the reason and cannot open the play screen. | Built |
-| FR-101 | Sign-up with email and password in the app, using the existing Supabase project, with email confirmation if the web does so. The human check (FR-060) applies. | Partial (check built; full sign-up flow New) |
-| FR-102 | Sign-in with email and password, and password reset by email. | Partial (sign-in built; reset New) |
-| FR-103 | Account deletion inside the app, reachable from the profile, which deletes the account and its personal data on the backend (or starts that process and says how long it takes). Both stores require this when an app lets people create accounts. | New, `[NEEDS CLARIFICATION: Q14, backend delete path]` |
-| FR-104 | If any third-party sign-in (Google, Facebook and similar) is added, the Apple sign-in option MUST be offered on iOS where the store policy requires it. Release 1 offers email and password only, so this is not built. | Decision recorded |
-| FR-105 | Profile screen: display name, sign-out, delete account, app version, links to Terms and Privacy Policy. Display name rules match the website. | New |
+| FR-113 | Sign-up with email and password in the app, using the existing Supabase project, with email confirmation if the web does so. The human check (FR-060) applies. | Partial (check built; full sign-up flow New) |
+| FR-114 | Sign-in with email and password, and password reset by email. | Partial (sign-in built; reset New) |
+| FR-115 | Account deletion inside the app, reachable from the profile, which deletes the account and its personal data on the backend (or starts that process and says how long it takes). Both stores require this when an app lets people create accounts. | New, `[NEEDS CLARIFICATION: Q14, backend delete path]` |
+| FR-116 | If any third-party sign-in (Google, Facebook and similar) is added, the Apple sign-in option MUST be offered on iOS where the store policy requires it. Release 1 offers email and password only, so this is not built. | Decision recorded |
+| FR-117 | Profile screen: display name, sign-out, delete account, app version, links to Terms and Privacy Policy. Display name rules match the website. | New |
 | FR-106 | The auth session is stored in hardware-backed secure storage, not plain AsyncStorage (closes ADR-005). | New |
 
 ### 4.2 Playing
@@ -206,7 +206,7 @@ and the markers removed in the same commit as the answer (constitution Art. IX.3
 |---|---|---|
 | FR-401 | Final application identifiers for both stores (Android package, iOS bundle identifier), set before the first store upload. They cannot change afterwards. Today both are `com.arcadechamps.phase1test`, which is a test name. | `[NEEDS CLARIFICATION: Q18]` |
 | FR-402 | Store accounts exist and are owned by the company, not a person: Google Play Console and Apple Developer Program, with roles for the team. | `[NEEDS CLARIFICATION: Q19]` |
-| FR-403 | A public privacy policy and terms of service URL on the website, matching what the app and backend actually collect. Linked inside the app (FR-105) and in both store listings. | `[NEEDS CLARIFICATION: Q20, who writes and hosts them]` |
+| FR-403 | A public privacy policy and terms of service URL on the website, matching what the app and backend actually collect. Linked inside the app (FR-117) and in both store listings. | `[NEEDS CLARIFICATION: Q20, who writes and hosts them]` |
 | FR-404 | Store data disclosures (Google Play Data safety form, Apple App Privacy answers) written from a data inventory the plan maintains. | New |
 | FR-405 | Content rating questionnaires completed (Google Play, Apple age rating). Retro games with no gambling in R1. | New |
 | FR-406 | Store listing assets: name, short and full description, 512 px icon, feature graphic (Google Play), phone screenshots in the sizes each store requires, optional preview video, support URL, marketing URL, support email. | New, `[NEEDS CLARIFICATION: Q21, copy and who supplies screenshots]` |
@@ -220,6 +220,47 @@ and the markers removed in the same commit as the answer (constitution Art. IX.3
 | FR-414 | The release checklist in `distribution.md` is run for every store submission and its result is kept with the release notes. | New |
 | FR-415 | Each release is tagged in git (`v<version>`), has release notes, and records the EAS build ids. | New |
 | FR-416 | Supported OS floor and device floor are stated and enforced in the build: Android minimum API level set to the Expo SDK default or higher, iOS minimum set to the Expo SDK default or higher. A lower floor needs an ADR. | New |
+
+### Play page and anti-cheat (added 21 Dec 2026 by Hamza; pending Danjuma review)
+Owner: Hamza. Contract: [bridge-contract.md](bridge-contract.md). Background: the website (including
+`public/game-frame.html`) is not changed for the app, so the app loads its own play page. The app's existing
+frame mode keeps working; only the base URL changes (bridge-contract section 7).
+- FR-090 The app MUST be able to load the game from `play-page/` (hosted on our own origin), which posts the
+  same `emulator_game_start` and `emulator_screenshot` messages as the website frame and accepts the same
+  `CAPTURE_SCREENSHOT` and `END_SESSION_PAUSE` commands.
+- FR-091 The play page MUST pin EmulatorJS to one version (4.2.3 today) and MUST NOT load analytics or any
+  third-party script other than that pinned EmulatorJS build.
+- FR-092 In contest mode (the default) the play page MUST block save and load state, cheats, fast forward,
+  slow motion and rewind, whether they come from input, menus or direct calls, MUST ignore settings saved in
+  earlier sessions, and MUST report each blocked attempt or reset.
+- FR-093 The play page MUST count each button press once (press edge) at EmulatorJS's single input path, for
+  touch, keyboard, gamepad and overlay alike, with its source. This answers Q5 (counting lives in the page).
+- FR-094 The play page MUST report touch events (position, size, force, trusted flag), emulator frame counts
+  against animation-frame ticks, and its capabilities, within the size and rate limits of the contract.
+- FR-095 After `END_SESSION_PAUSE` the play page MUST pause the emulator and drop every later input,
+  including overlay input, then return screenshot 3 after the same 2 s settle as the website.
+- FR-096 Overlay key events (Stage 2) MUST reach the game through EmulatorJS's control table, and be marked
+  as overlay input.
+- FR-097 `vgamepad=0` MUST hide EmulatorJS's own touch gamepad (dependency D8, now met by the play page).
+
+### Server-owned sessions (added 21 Dec 2026 by Hamza; built, not deployed)
+Detail: Hamza's anti-cheat plan (Claude project doc `05-anticheat-master-plan.md`, version 2). All mobile data
+lives in a separate `mobile` database schema; nothing is written to the website's tables until William
+approves mobile in real contests.
+- FR-100 A scored session MUST be started by the server (`mobile-session/start`), which sets the session id,
+  a one-time nonce and the deadline from the server clock. The app MUST NOT insert or update `game_sessions`.
+- FR-101 Telemetry from the play page MUST reach the server in heartbeats (`mobile-session/heartbeat`) that
+  the server time-stamps; the first heartbeat marks play start.
+- FR-102 Screenshots and recordings MUST be uploaded through `mobile-session/upload` (recordings through a signed upload URL from `mobile-session/recording-url`), which accepts each
+  index once and only inside the session's server-time window.
+- FR-103 The score MUST be read by the server from the stored final screenshot (copy of the website's n8n
+  score reader, called with a secret). The app MUST NOT call the score reader or send a score.
+- FR-104 The verdict MUST be computed by the server from stored evidence, with per-rule thresholds per
+  platform and game, each rule in `off`, `shadow`, `flag` or `reject` mode.
+- FR-105 A session that is not submitted MUST be finalised by the server after its deadline plus grace
+  (`mobile-finalize`, every 5 minutes). A failed score read is retried up to 3 times, then the session is
+  closed without a score. A failed read is never stored as 0.
+- The API the app calls is in [bridge-contract.md](bridge-contract.md) section 9.
 
 ## 5. Parity rules (fairness)
 
@@ -309,7 +350,7 @@ NES, Mega Drive, arcade), one 15-minute session each, unplugged for battery. Wil
 - [ ] Known issues from the team are in `tasks.md`.
 
 ### R1a. Closed beta
-- [ ] FR-101 to FR-106, FR-107, FR-108, FR-109 built and tested.
+- [ ] FR-106 and FR-113 to FR-117, FR-107, FR-108, FR-109 built and tested.
 - [ ] Final identifiers set (FR-401), store accounts ready (FR-402), privacy policy live (FR-403).
 - [ ] `production` EAS profile builds an AAB and an iOS archive (FR-409); both uploaded to the test tracks (FR-410).
 - [ ] Quality bars measured on the device matrix and recorded in the release notes (section 7).
@@ -338,7 +379,7 @@ Defined when their clarifications are answered. Each gets its own checklist in t
 | D7 | EAS account `arcadechamps` with team roles for release builds | Danjuma | Done |
 | D8 | `game-frame.html` honours `vgamepad=0` to hide EmulatorJS's gamepad (Stage 2) | Hamza | Before Stage 2 becomes default |
 | D9 | Google Play Console account held by the company, with the app created | William | Before the first Play upload |
-| D10 | Backend path to delete an account and its personal data (FR-103) | Hamza | R1a |
+| D10 | Backend path to delete an account and its personal data (FR-115) | Hamza | R1a |
 | D11 | Website pages for privacy policy, terms and support (FR-403) | Hamza, William | R1a |
 
 Assumptions: the website's frame page can be loaded top-level in a WebView; EmulatorJS loads from its public CDN;
@@ -358,11 +399,11 @@ request deletion; real-money and prize contests need extra approval and regional
 | ID | Question | Owner | Blocks |
 |---|---|---|---|
 | Q2 | Which iPhones are available for the device matrix, and which iOS floor do we support? | William | iOS verification |
-| Q5 | Where does touch-to-input counting live: the page, or the injected shim? (FR-041) | Hamza | FR-041, R2 |
+| Q5 | Where does touch-to-input counting live: the page, or the injected shim? (FR-041) | Hamza | FR-041, R2. **Answered 21 Dec 2026 (Hamza): in the page, at EmulatorJS `simulateInput` (FR-093).** |
 | Q6 | How is iPhone thermal state checked without a Mac (Mac with Instruments, or a small native module with an ADR)? | Danjuma | PM-4 on iPhone (tester check meanwhile) |
 | Q12 | How does a tester choose Stage 2 and turn sampling off without a player step: build flag, EAS environment value or a hidden tester screen? | Danjuma | FR-024, FR-056, Stage 2 trial |
 | Q13 | What are the contest rules and data (states, entry, rankings source) for R2, and which website tables and functions does the app read? | Hamza, William | FR-201 to FR-204 |
-| Q14 | How is account deletion done on the backend (edge function, soft delete, retention of contest records)? | Hamza | FR-103 |
+| Q14 | How is account deletion done on the backend (edge function, soft delete, retention of contest records)? | Hamza | FR-115 |
 | Q15 | Will the app ever take money or pay prizes? If yes: which countries, which licences, which payment route, what store approvals? This is a legal and business decision. | William, legal | FR-301, FR-302, all of R3 |
 | Q16 | Is R2 (free scored contests) allowed in the stores without gambling or prize-contest approval? | William, legal | R2 launch |
 | Q17 | Which crash reporting and analytics tools (and consent approach)? | Danjuma, William | FR-108, FR-109 |
@@ -402,9 +443,11 @@ request deletion; real-money and prize contests need extra approval and regional
    no-go review, pass-mark study, test plan and results template are retired.
 2. Release stages R0 to R3 replace "Phase 1". Money (R3) and contests (R2) are separated from a first free
    release (R1) so the stores can approve the simple app first.
-3. New requirement groups: accounts (FR-101 to FR-107), diagnostics for production (FR-108 to FR-109), store
+3. New requirement groups: accounts (FR-106, FR-107 and FR-113 to FR-117), diagnostics for production (FR-108 to FR-109), store
    readiness and release (FR-401 to FR-416), contests and money (FR-2xx and FR-3xx, all blocked), and
    accessibility and display (FR-110, FR-111).
 4. Q1 and Q7 are resolved by the new scope; Q12 stays open; Q13 to Q24 are new.
 5. Existing IDs FR-001 to FR-081, NFR-002 to NFR-009 and PM-1 to PM-7 keep their meaning so code comments
    and tests still trace. Where a requirement changed, its row says so.
+
+Renumbered 30 Dec 2026 to merge the play page work: the account requirements FR-101 to FR-105 of version 1.0 are now FR-113 to FR-117, and plan ADR-010 and ADR-011 are now ADR-016 and ADR-017. FR-100 to FR-105 and ADR-010 and ADR-011 belong to the play page and server sessions.

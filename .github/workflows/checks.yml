@@ -1,0 +1,19 @@
+# NFR-001, NFR-014: the same gates as AGENTS.md, run on every pull request (on the result of merging it) and on main.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bunx expo lint
+      - run: bun run test

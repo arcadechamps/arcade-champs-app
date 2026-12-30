@@ -40,6 +40,44 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
+## Working alongside others (read before changing anything)
+
+Several people and their agents work here at once. These rules stop their work clashing (NFR-014).
+
+**Before you start**
+- `git fetch origin`, then branch from `origin/main`. On an existing branch, merge `origin/main` into it first.
+- Check open pull requests (`gh pr list`, `gh pr diff <n> --name-only`). If one touches the files you need,
+  tell the person you are working for before you edit.
+
+**Taking a new ID**
+- Find your owner from `git config user.name`, and use only that owner's range:
+
+  | Owner | Requirements, NFR, PM, Q | Decisions | Tasks |
+  |---|---|---|---|
+  | Danjuma (`danju4rizzl`) | below 500 | ADR below 500 | `L-` |
+  | Hamza (`hamza-zaman001`) | 500 to 599 | ADR-500 to ADR-599 | `T-` |
+
+  A new contributor takes the next free hundred and adds a row here. IDs that already exist stay as they are.
+  (Ranges proposed 30 Dec 2026; Hamza to agree.)
+- Before using an ID, check that no branch has it: `git fetch origin`, then
+  `git grep -n "FR-123" $(git for-each-ref --format="%(refname)" refs/remotes) -- docs`.
+
+**While you work**
+- One feature per branch. Merge it within a day or two; do not let branches drift.
+- Add to `docs/`; do not reorder, renumber or restructure it inside a feature branch. A restructure is its own
+  pull request, announced to the others first and merged the same day.
+
+**Cloudflare Pages (until its build watch paths are set to `play-page/*`)**
+- Cloudflare publishes only `play-page/`. If a commit changes nothing there, start its message with
+  `[CF-Pages-Skip]`. It skips Cloudflare only; the GitHub checks still run.
+- Do not use `[skip ci]` or `[CI Skip]`: those also switch off the GitHub checks.
+- Changes to `play-page/` get no prefix, and must be the last commit pushed if the push holds others.
+
+**Before you open or update a pull request**
+- Merge `origin/main`, then run every gate. `src/build/docIds.test.ts` fails on a duplicate ID or a merge marker.
+- In a conflict, keep both sides' content. If two IDs collide, the one already on `main` keeps its number.
+  Never drop another person's text to make a conflict go away.
+
 ## Spec-driven development (read first)
 
 This project follows spec-driven development. Before changing code, read `docs/constitution.md`, then the

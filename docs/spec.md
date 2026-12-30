@@ -297,6 +297,9 @@ These restate constitution Article I as testable rules and apply from R2.
 - NFR-013 Releases do not depend on one person's computer: a production build can be started by anyone with
   the right EAS role, from a clean checkout.
 
+- NFR-014 Every requirement, decision and task ID in the shared documents is defined once, and the documents
+  hold no unresolved merge markers. A test checks both, and it runs on every pull request.
+
 ## 7. Launch quality bars
 
 Formerly the Phase 1 pass marks. Measured as the Phase 1 method describes, scaled down: the numbers are

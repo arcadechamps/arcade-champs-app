@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { isFresh, platformFor, thumbnailUrl, topScoresByGame, type TopScore } from './catalog';
 import { getEnv } from './env';
 import { fetchLeaderboardRows, fetchTestGames, type Game } from './games';
+import { ownGameFor } from './ownGames';
 import { unplayableReason } from './playable';
 
 export const CATALOG_KEY = 'catalog.v1';
@@ -47,7 +48,8 @@ function build(games: Game[], top: Record<string, TopScore>): CatalogGame[] {
     return {
       ...g,
       title: g.title.trim(),
-      platform: platformFor(g.core),
+      // FR-112: our own web games run in the browser and in the app.
+      platform: ownGameFor(g) ? 'Web & Mobile' : platformFor(g.core),
       thumbnail: thumbnailUrl(supabaseUrl, g.thumbnail_path, THUMB_SIZE),
       top: top[g.id] ?? null,
       playable: !reason,
@@ -63,7 +65,10 @@ async function hydrate() {
     const raw = await AsyncStorage.getItem(CATALOG_KEY);
     if (!raw || state.games) return;
     const saved = JSON.parse(raw) as { games: CatalogGame[]; fetchedAt: number };
-    if (Array.isArray(saved.games)) set({ games: saved.games, fetchedAt: saved.fetchedAt ?? null });
+    if (!Array.isArray(saved.games)) return;
+    // FR-112: an older version may have saved this list, so work out platform and playability again.
+    const top = Object.fromEntries(saved.games.flatMap((g) => (g.top ? [[g.id, g.top]] : [])));
+    set({ games: build(saved.games, top), fetchedAt: saved.fetchedAt ?? null });
   } catch {
     // A missing or corrupt copy only means a slower first paint.
   }

@@ -4,8 +4,9 @@ The official mobile app for [Arcade Champs](https://www.arcadechamps.com), a pla
 played in the browser with EmulatorJS and scored in fair, skill-based contests. This repository is the
 **Expo / React Native** app that brings those games to phones.
 
-> **Status: Phase 1 (device testing).** This is a test build, not a store release. It answers one question:
-> can the existing Arcade Champs games run well enough inside a phone app to hold fair, scored contests?
+> **Status: moving from internal testing to store launch.** The games run on real phones and an internal
+> Android build is with the team. The goal now is a public release on Google Play and the App Store, then
+> scored contests. See [docs/spec.md](docs/spec.md) for the release stages.
 
 Browsing games and practising needs no account. Signing in is only needed to enter a contest.
 
@@ -33,8 +34,8 @@ Browsing games and practising needs no account. Signing in is only needed to ent
 - Play modes: `frame` (loads the website's game frame directly) and `hosted` (planned)
 - Touch controls overlay with multi-touch tracking and layout placement
 - Practice mode with no account and no uploads
-- Session timing, screenshots, score capture and exportable session logs for measurement
-- Android first; iOS is built in the cloud with EAS (see [Prerequisites](#prerequisites))
+- Session timing, screenshots, score capture and exportable session logs for diagnostics
+- Android and iOS; store builds are made in the cloud with EAS (see [Prerequisites](#prerequisites) and [docs/distribution.md](docs/distribution.md))
 
 ## Tech stack
 
@@ -197,8 +198,8 @@ key, password or token in any `EXPO_PUBLIC_*` variable.
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable (anon) key |
 | `EXPO_PUBLIC_PLAY_BASE_URL` | Website base URL, default `https://www.arcadechamps.com` |
 | `EXPO_PUBLIC_PLAY_MODE` | `frame` (default, works today) or `hosted` (planned) |
-| `EXPO_PUBLIC_TEST_CONTEST_ID` | Test contest for sessions. Empty means practice mode: no session row, no upload |
-| `EXPO_PUBLIC_TEST_GAME_SLUGS` | Optional comma-separated game slugs to narrow the list. Empty shows every active game |
+| `EXPO_PUBLIC_TEST_CONTEST_ID` | Test contest for sessions (internal builds only). Empty means practice mode: no session row, no upload |
+| `EXPO_PUBLIC_TEST_GAME_SLUGS` | Optional comma-separated game slugs to narrow the list (internal builds only). Empty shows every active game |
 | `EXPO_PUBLIC_SCORE_READER_URL` | Score reader endpoint (frame mode) |
 | `EXPO_PUBLIC_SESSION_SECONDS` | Session length in seconds, default `900` |
 
@@ -218,9 +219,9 @@ arcade-champs-app/
 │   ├── build/         Tests for the build configuration plugin
 │   └── ui/            Shared UI components and theme
 ├── plugins/           Expo config plugins (withWindowsCmake)
-├── scripts/           Baseline measurement helpers
+├── scripts/           Developer helpers (kill-port, baseline summaries)
 ├── assets/            App icons, splash screen and images
-├── docs/              Constitution, spec, plan, tasks, test plan, results
+├── docs/              Constitution, spec, plan, tasks, distribution guide, release log
 ├── app.json           Expo app configuration
 ├── eas.json           EAS build profiles
 └── android/           Generated native project (git-ignored, do not edit by hand)
@@ -271,10 +272,11 @@ New pure logic is test-first: write the test, watch it fail, then implement.
 This project follows spec-driven development. Read these in order before changing code:
 
 1. [docs/constitution.md](docs/constitution.md): the rules everything obeys
-2. [docs/spec.md](docs/spec.md): what and why (requirements, pass marks, open questions)
+2. [docs/spec.md](docs/spec.md): what and why (release stages, requirements, quality bars, open questions)
 3. [docs/plan.md](docs/plan.md): how (architecture, bridge contract, decisions, risks)
 4. [docs/tasks.md](docs/tasks.md): the work, with status
-5. [docs/test-plan.md](docs/test-plan.md) and [docs/results.md](docs/results.md): how to measure, and where to record results
+5. [docs/distribution.md](docs/distribution.md): build, share with testers, submit to the stores, update over the air
+6. [docs/releases.md](docs/releases.md): the record of every build and release
 
 Every change traces to a requirement ID (`FR-`, `NFR-` or `PM-`) in the spec.
 
@@ -296,7 +298,8 @@ Every change traces to a requirement ID (`FR-`, `NFR-` or `PM-`) in the spec.
 - No code without a requirement ID from the spec.
 - No secrets in git. Only publishable `EXPO_PUBLIC_*` values.
 - Treat every WebView message as untrusted. Parse it with `parsePageMessage`.
-- Phase 1 never touches wallets, payments or real contests.
+- No wallet, payment or real-contest code until its release stage is open (spec section 3).
+- Build and submit to the stores only with EAS, following [docs/distribution.md](docs/distribution.md).
 - Update the status boxes in `docs/tasks.md` when a task is finished.
 
 ## License

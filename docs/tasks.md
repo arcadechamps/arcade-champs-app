@@ -78,6 +78,9 @@ each is in git.
   (`app/login.tsx`, `play/usePlaySession.ts`, `onboarding/steps.test.ts`, `ui/copyGuard`, `ui/contestsRankings.test`).
   Behaviour stays the same; the copy guard rule for R1 stays. FR-070, ADR-009.
 
+- [x] L-25 (test-first) Guard against clashing work: rules in `AGENTS.md`, `build/docIds.ts` with its test, and a pull
+  request check in `.github/workflows/checks.yml` (first run pending the push). NFR-014.
+
 ### C. Accounts and profile
 - [ ] L-30 (test-first) Chunked secure-storage adapter (pure chunking and migration logic) and wiring into the
   Supabase client; one-time move of an old AsyncStorage session. `auth/secureStorage.ts`. FR-106, ADR-005.

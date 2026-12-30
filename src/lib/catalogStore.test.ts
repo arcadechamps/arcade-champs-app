@@ -116,3 +116,19 @@ it('finds a cached game by slug for the play screen', async () => {
   expect(getCachedGame('outrun')?.id).toBe('g1');
   expect(getCachedGame('missing')).toBeUndefined();
 });
+
+const pinball = game({ id: 'p1', slug: 'deep-space-pinball', core: 'custom', rom_path: 'pinball-by-arcade-champs-v1/index.html' });
+
+it('labels our own web games as web and mobile (FR-112)', async () => {
+  games.mockResolvedValue([pinball, game({ id: 'c1', slug: 'space-cadet', core: 'custom', rom_path: 'SpaceCadet/x.htm' })]);
+  await loadCatalog();
+  expect(getCatalog().games!.map((g) => g.platform)).toEqual(['Web & Mobile', 'Web']);
+});
+
+it('judges a saved list again, so an older version\'s "not playable" does not survive an update (FR-112)', async () => {
+  const stale = { ...pinball, platform: 'Web', thumbnail: null, top: null, playable: false, unplayable: 'Custom (non-emulator) game' };
+  getItem.mockResolvedValue(JSON.stringify({ games: [stale], fetchedAt: Date.now() }));
+  await loadCatalog();
+  expect(getCachedGame('deep-space-pinball')).toMatchObject({ playable: true, unplayable: null, platform: 'Web & Mobile' });
+  expect(games).not.toHaveBeenCalled();
+});

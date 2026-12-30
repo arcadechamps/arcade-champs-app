@@ -189,3 +189,44 @@ describe('shim: commands to the frame (frame mode)', () => {
     expect(seen.some((d) => d.type === 'CAPTURE_SCREENSHOT')).toBe(false);
   });
 });
+
+describe('shim: our own web games (FR-112)', () => {
+  /** What the game itself checks before it trusts the page around it (pinball `src/embed.ts`). */
+  const insideTheSite = (win: any) => win.parent !== win && win.parent.location.origin === win.location.origin;
+
+  it('gives the game a site page to talk to, only when asked', () => {
+    expect(insideTheSite(harness({ ownGame: true }).win)).toBe(true);
+    expect(insideTheSite(harness().win)).toBe(false);
+  });
+
+  it('turns the start message the game posts into page:ready', () => {
+    const h = harness({ ownGame: true });
+    h.win.parent.postMessage({ type: 'emulator_game_start' }, h.win.location.origin);
+    expect(h.ofType('page:ready')[0].payload).toEqual({ emulatorCore: 'custom', version: 'frame-1', mode: 'frame' });
+  });
+
+  it('sends commands the game accepts: from its parent, from the same site', () => {
+    const h = harness({ ownGame: true });
+    const heard: string[] = [];
+    h.win.addEventListener('message', (e: any) => {
+      if (e.source === h.win.parent && e.origin === h.win.location.origin) heard.push(e.data.type);
+    });
+    h.receive(env('screenshot:request', { index: 1 }));
+    h.receive(env('session:end', { reason: 'completed' }));
+    expect(heard).toEqual(['CAPTURE_SCREENSHOT', 'END_SESSION_PAUSE']);
+  });
+
+  it('passes the final picture back', () => {
+    const h = harness({ ownGame: true });
+    h.win.parent.postMessage({ type: 'emulator_screenshot', data: 'data:image/png;base64,AAAA', index: 3 }, '*');
+    expect(h.ofType('screenshot:captured')[0].payload).toEqual({ index: 3, dataUrl: 'data:image/png;base64,AAAA' });
+  });
+
+  it('counts a tap once, as touch, although the game also reports it as a key', () => {
+    const h = harness({ ownGame: true });
+    h.touch();
+    h.win.parent.postMessage({ type: 'keyboard-event', key: 'Touch', code: 'Touch' }, '*');
+    h.frames(60, 1.1);
+    expect(h.ofType('input:observed').map((m) => [m.payload.kind, m.payload.count])).toEqual([['touch', 1]]);
+  });
+});

@@ -3,7 +3,7 @@ import { buildShim } from './shim';
 
 type Handler = (e: any) => void;
 
-export function harness(options: { mode?: 'frame' | 'hosted'; metrics?: boolean } = {}) {
+export function harness(options: { mode?: 'frame' | 'hosted'; metrics?: boolean; ownGame?: boolean } = {}) {
   let now = 0;
   const posted: any[] = [];
   const listeners: Record<string, Handler[]> = {};
@@ -22,7 +22,9 @@ export function harness(options: { mode?: 'frame' | 'hosted'; metrics?: boolean 
       (listeners[e.type] || []).forEach((f) => f(e));
       return true;
     },
-    location: { search: '?rom=r&core=fceumm&title=T' },
+    location: { search: '?rom=r&core=fceumm&title=T', origin: 'https://play.example.com' },
+    // Like a browser: a page that posts to itself hears it as a message event.
+    postMessage: (data: object) => (listeners.message || []).forEach((f) => f({ data, source: win, origin: 'https://play.example.com' })),
   };
   win.window = win;
   win.parent = win;
@@ -47,7 +49,7 @@ export function harness(options: { mode?: 'frame' | 'hosted'; metrics?: boolean 
     rafCb = cb;
     return 1;
   };
-  const code = buildShim({ mode: options.mode ?? 'frame', metrics: options.metrics ?? true });
+  const code = buildShim({ mode: options.mode ?? 'frame', metrics: options.metrics ?? true, ownGame: options.ownGame ?? false });
   new Function('window', 'document', 'performance', 'requestAnimationFrame', 'KeyboardEvent', 'Event', 'MessageEvent', code)(
     win, doc, perf, raf, FakeEvent, FakeEvent, FakeEvent,
   );

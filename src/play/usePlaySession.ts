@@ -15,6 +15,7 @@ import { buildShim } from '@/bridge/shim';
 import { buildPlayUrl, projectRefFromUrl } from '@/bridge/url';
 import { getEnv } from '@/lib/env';
 import { biosFor, nativeFpsFor, type Game } from '@/lib/games';
+import { ownGameFor } from '@/lib/ownGames';
 import { supabase } from '@/lib/supabase';
 import { readBattery, readDevice } from '@/metrics/deviceInfo';
 import { saveLog } from '@/metrics/saveLog';
@@ -92,12 +93,12 @@ export function usePlaySession(game: Game | null, session: Session | null, webRe
   }, [env, game, options.stage]);
 
   const injectedBefore = useMemo(() => {
-    const shim = buildShim({ mode: env.playMode, metrics: options.metricsOn });
+    const shim = buildShim({ mode: env.playMode, metrics: options.metricsOn, ownGame: !!game && ownGameFor(game) !== null });
     if (env.playMode === 'hosted' && session) {
       return buildSessionInjection(session, projectRefFromUrl(env.supabaseUrl)) + '\n' + shim;
     }
     return shim;
-  }, [env, options.metricsOn, session]);
+  }, [env, game, options.metricsOn, session]);
 
   const clearTimers = () => {
     clearTimeout(timers.current.load);

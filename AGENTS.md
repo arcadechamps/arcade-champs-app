@@ -43,13 +43,14 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Spec-driven development (read first)
 
 This project follows spec-driven development. Before changing code, read `docs/constitution.md`, then the
-relevant part of `docs/spec.md` and `docs/plan.md`. Order of work: constitution, spec, plan, tasks, code.
+relevant part of `docs/spec.md` and `docs/plan.md`. Build and release steps are in `docs/distribution.md`. Order of work: constitution, spec, plan, tasks, code.
 
 - Every change traces to a requirement ID (FR-, NFR-, PM-). If none fits, update the spec first.
 - Do not build anything marked `[NEEDS CLARIFICATION]`; ask the owner.
 - New pure logic is test-first (write the test, see it fail, then implement).
 - Never commit secrets. Only publishable EXPO_PUBLIC_* values go in `.env` (ignored) and `.env.example` (placeholders).
 - Treat all WebView messages as untrusted; parse with `parsePageMessage`.
-- Phase 1 has no wallet, payment or real-contest code.
+- No wallet, payment or real-contest code ships until its release stage is open (spec section 3 and 4.8).
+- Store builds go only through EAS Build and EAS Submit; follow `docs/distribution.md`. Never submit to a store or publish an OTA update unless the owner asks for that specific action.
 - Gates before "done": `npm run typecheck`, `npx expo lint`, `npm test`.
 - Update the status boxes in `docs/tasks.md` when a task is finished.

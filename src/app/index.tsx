@@ -33,7 +33,7 @@ export default function Splash() {
   return (
     <SafeAreaView style={styles.wrap}>
       <View style={styles.center}>
-        {/* FR-071: the logo is one file, assets/images/brand/emblem.jpg. */}
+        {/* FR-071: the logo is one file, assets/images/brand/logo.png. */}
         <View style={styles.frame}>
           <Image source={EMBLEM} style={styles.logo} contentFit="cover" accessibilityLabel="Arcade Champs logo" />
         </View>
